@@ -1,0 +1,51 @@
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 4 * * 1"
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements_test.txt
+      - run: pytest -q
+
+  oberflaeche:
+    # 🧪 Oberflächen-Test: lädt die Karte in einen echten Browser (ohne Home Assistant) und prüft
+    # Symbole, Seitenköpfe und die Aufräum-Zeile. Fängt Fehler wie „Kopfzeile doppelt“ vor dem Release.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Browser-Test vorbereiten
+        working-directory: tests/ui
+        run: |
+          npm install --no-audit --no-fund
+          # 🧪 Ist der Ubuntu-Server mal nicht erreichbar, klappt „--with-deps“ nicht – dann den Browser ohne Zusatz-Pakete
+          # (die meisten sind auf dem GitHub-Rechner schon da). Der Test selbst bleibt genau gleich streng.
+          npx playwright install --with-deps chromium || { echo "::warning::Ubuntu-Pakete nicht erreichbar – Browser ohne Zusatz-Pakete"; npx playwright install chromium; }
+      - name: Oberflächen-Test
+        working-directory: tests/ui
+        run: node ui.test.mjs

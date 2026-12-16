@@ -1,0 +1,142 @@
+{
+  "_info": [
+    "🏷️ Eigenmarken der Einkaufsliste: Marken, die es nur in einer Kette gibt (Barcode-Scan -> richtiges Geschäft).",
+    "Aufbau: Land (ISO-Kürzel wie in Home Assistant: DE, AT, CH …) -> Stichwort im Geschäfts-Namen (klein) -> Marken (klein).",
+    "Das Land kommt aus Einstellungen -> System -> Allgemein in Home Assistant. Gesucht wird erst im eigenen Land, danach in allen anderen (so erkennt ein Schweizer Aldi/Lidl-Marken trotzdem).",
+    "Eigene Marken, die in der Karte bei einem Geschäft eingetragen sind, gehen immer vor.",
+    "Ergänzen: Land oder Kette dazuschreiben und als Pull Request auf GitHub schicken."
+  ],
+  "DE": {
+    "aldi": [
+      "milsani",
+      "moser roth",
+      "gut bio",
+      "lacura",
+      "tandil",
+      "choceur",
+      "cucina nobile",
+      "rio d'oro",
+      "mamia",
+      "golden bridge",
+      "knusperone",
+      "ombra"
+    ],
+    "lidl": [
+      "milbona",
+      "pilos",
+      "cien",
+      "formil",
+      "w5",
+      "freeway",
+      "crownfield",
+      "favorina",
+      "deluxe",
+      "solevita",
+      "fin carré",
+      "chef select",
+      "pikok",
+      "vemondo",
+      "alesto",
+      "snack day",
+      "italiamo",
+      "kania",
+      "dulano"
+    ],
+    "rewe": [
+      "ja!",
+      "rewe beste wahl",
+      "rewe bio",
+      "rewe feine welt"
+    ],
+    "penny": [
+      "penny",
+      "naturgut"
+    ],
+    "kaufland": [
+      "k-classic",
+      "k-bio",
+      "k-favourites",
+      "k-take it veggie"
+    ],
+    "netto": [
+      "biobio",
+      "gut & günstig",
+      "gut&günstig"
+    ],
+    "edeka": [
+      "gut & günstig",
+      "gut&günstig",
+      "edeka bio",
+      "edeka",
+      "elkos"
+    ],
+    "dm": [
+      "balea",
+      "alverde",
+      "ebelin",
+      "babylove",
+      "dmbio",
+      "dm bio",
+      "mivolis",
+      "denkmit",
+      "profissimo",
+      "sundance",
+      "jessa",
+      "dontodent",
+      "denk mit"
+    ],
+    "rossmann": [
+      "isana",
+      "alterra",
+      "babydream",
+      "domol",
+      "enerbio",
+      "rival de loop",
+      "sunozon",
+      "prokudent"
+    ]
+  },
+  "CH": {
+    "denner": [
+      "denner",
+      "denner vegan"
+    ],
+    "coop": [
+      "coop",
+      "qualité & prix",
+      "prix garantie",
+      "naturaplan",
+      "naturafarm",
+      "pro montagna",
+      "karma",
+      "betty bossi",
+      "fine food",
+      "sapori d'italia",
+      "primagusto",
+      "free from",
+      "jamadu",
+      "délicorn",
+      "miini region",
+      "pro specie rara"
+    ],
+    "migros": [
+      "migros",
+      "m-budget",
+      "m-classic",
+      "migros bio",
+      "sélection",
+      "anna's best",
+      "farmer",
+      "léger",
+      "actilife",
+      "aha!",
+      "v-love",
+      "cornatur",
+      "terrasuisse",
+      "aus der region"
+    ],
+    "manor": [
+      "manor"
+    ]
+  }
+}

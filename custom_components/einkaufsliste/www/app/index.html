@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#03a9f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Einkauf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Einkaufsliste</title>
+<style>
+/* Farben wie in Home Assistant – die Karte nutzt genau diese Variablen */
+:root {
+  --primary-color:#03a9f4; --accent-color:#ff9800; --primary-text-color:#212121; --secondary-text-color:#727272;
+  --text-primary-color:#fff; --disabled-text-color:#bdbdbd; --divider-color:rgba(0,0,0,.12);
+  --primary-background-color:#fafafa; --secondary-background-color:#e5e5e5; --card-background-color:#fff;
+  --ha-card-background:#fff; --ha-card-border-radius:12px; --error-color:#db4437; --warning-color:#ffa600;
+  --success-color:#43a047; --info-color:#039be5; --state-icon-color:#44739e; --mdc-theme-primary:#03a9f4;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --divider-color:rgba(225,225,225,.12);
+    --primary-background-color:#111111; --secondary-background-color:#282828; --card-background-color:#1c1c1c;
+    --ha-card-background:#1c1c1c; --state-icon-color:#9e9e9e; color-scheme: dark; }
+}
+/* 🌓 in der App gewählt: immer dunkel */
+:root[data-theme="dark"] { --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --divider-color:rgba(225,225,225,.12);
+  --primary-background-color:#111111; --secondary-background-color:#282828; --card-background-color:#1c1c1c;
+  --ha-card-background:#1c1c1c; --state-icon-color:#9e9e9e; color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--primary-background-color); color:var(--primary-text-color);
+  font:16px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color:transparent; }
+body { padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 24px); }
+#wrap { max-width:720px; margin:0 auto; }
+.bar { display:flex; align-items:center; gap:8px; margin:0 4px 8px; font-size:13px; color:var(--secondary-text-color); }
+.bar .grow { flex:1; }
+.bar button { font:inherit; color:inherit; background:none; border:0; text-decoration:underline; cursor:pointer; }
+.foot[hidden] { display:none; }
+.foot { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:28px 4px 8px; font-size:13px; color:var(--secondary-text-color); }
+.foot button.on { border-color:var(--primary-color); color:var(--primary-color); }
+.foot button[hidden] { display:none; }
+.foot button { display:inline-flex; align-items:center; gap:4px; --mdc-icon-size:16px; font:inherit; font-size:12.5px; color:inherit; background:none; text-decoration:underline; border:1px solid var(--divider-color); border-radius:10px; padding:8px 7px; cursor:pointer; }
+.login { max-width:420px; margin:16vh auto 0; text-align:center; padding:0 20px; }
+.login img { width:96px; height:96px; border-radius:22px; }
+.big { font:inherit; border:0; background:var(--primary-color); color:#fff; border-radius:12px; padding:13px 22px; font-size:17px; font-weight:600; margin-top:16px; cursor:pointer; }
+.small { font-size:13px; color:var(--secondary-text-color); }
+.lform { display:flex; flex-direction:column; gap:12px; text-align:left; margin-top:18px; }
+.lform label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--secondary-text-color); }
+.lform label.chk { flex-direction:row; align-items:center; gap:8px; }
+.lform input:not([type=checkbox]), .lform select { font:inherit; font-size:17px; padding:11px 12px; border-radius:10px; border:1px solid var(--divider-color); background:var(--card-background-color); color:var(--primary-text-color); }
+.lform .big { margin-top:4px; }
+.lform .big:disabled { opacity:.6; }
+.lerr { margin:0; padding:9px 12px; border-radius:10px; background:rgba(219,68,55,.14); color:var(--error-color,#db4437); font-size:14px; }
+button.link { font:inherit; background:none; border:0; color:inherit; text-decoration:underline; cursor:pointer; padding:4px; }
+/* 📷 Scanner mit der Handykamera */
+.scan { position:fixed; inset:0; z-index:10040; background:#000; color:#fff; display:flex; flex-direction:column; }
+.scan video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.scan .shade { position:absolute; left:8%; right:8%; top:34%; height:26%; border-radius:16px; box-shadow:0 0 0 100vmax rgba(0,0,0,.55); border:3px solid #fff; }
+.scan .shade::after { content:""; position:absolute; left:6%; right:6%; top:50%; height:2px; background:#ff5252; box-shadow:0 0 8px #ff5252; }
+.scan .shade.hit { border-color:#66bb6a; }
+.scan .top { position:relative; padding:calc(env(safe-area-inset-top) + 18px) 20px 0; text-align:center; }
+.scan .top h2 { margin:0 0 6px; font-size:19px; }
+.scan .top p { margin:0; color:#ddd; font-size:14px; }
+.scan .msg { position:absolute; left:50%; top:63%; transform:translateX(-50%); background:rgba(30,30,30,.92); border-radius:12px; padding:9px 14px; font-size:15px; max-width:88vw; text-align:center; }
+.scan .msg:empty { display:none; }
+.scan .btns { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 22px); display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding:0 16px; }
+.scan .btns button { display:inline-flex; align-items:center; justify-content:center; gap:6px; --mdc-icon-size:20px; font:inherit; font-size:16px; font-weight:600; border:0; border-radius:12px; padding:13px 18px; cursor:pointer; background:rgba(255,255,255,.18); color:#fff; }
+.scan .btns button.main { background:var(--primary-color); }
+.scan ~ .toast { bottom:calc(env(safe-area-inset-bottom) + 96px); }
+.toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20px); transform:translateX(-50%); background:#323232; color:#fff;
+  border-radius:10px; padding:10px 16px; font-size:14px; max-width:90vw; z-index:10050; box-shadow:0 4px 16px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<script>
+"use strict";
+window.__elOfflineApp = true; // 📱 für die Karte: das hier ist unsere Offline-App, nicht die HA-App
+// 🌓 Hell / Dunkel / Automatisch (in ⚙️ → App & Aussehen)
+function applyTheme(v) {
+  const t = v === "light" || v === "dark" ? v : "";
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+  if (meta) meta.content = dark ? "#1c1c1c" : "#03a9f4";
+}
+try { applyTheme(localStorage.getItem("einkaufsliste_theme")); } catch (_) { applyTheme(""); }
+window.addEventListener("einkaufsliste-theme", (e) => applyTheme(e.detail));
+// 📱 Einkaufsliste – die Offline-App. Version __EL_VERSION__
+// Hier läuft GENAU DIESELBE Karte wie im Dashboard. Diese Seite spielt nur „Home Assistant“ für sie:
+// Anmeldung, Verbindung, und alles für ohne Netz (letzter Stand, Warteschlange, gemerkte Fotos).
+const BASE = "/einkaufsliste/app/";
+const CLIENT_ID = location.origin + BASE;
+const VERSION = "__EL_VERSION__";
+const K = { auth: "elapp_auth", data: "elapp_data", user: "elapp_user", states: "elapp_states", services: "elapp_services" };
+const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* Speicher voll oder privat */ } };
+const EN = !String(navigator.language || "de").toLowerCase().startsWith("de");
+
+// ---------------------------------------------------------------- 🔄 Kleiner Speicher, den auch der Hintergrund-Helfer (sw.js) lesen kann
+// Darin: Warteschlange, Anmeldung, „wer schickt gerade“. So kann Android auch bei geschlossener App nachschicken.
+const QKEY = "einkaufsliste_queue";
+let dbp = null;
+function db() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("idb"));
+  return dbp || (dbp = new Promise((ok, fail) => {
+    const r = indexedDB.open("einkaufsliste-app", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => { dbp = null; fail(r.error); };
+  }));
+}
+async function kv(mode, fn) {
+  const d = await db();
+  return new Promise((ok, fail) => {
+    const tx = d.transaction("kv", mode);
+    const st = tx.objectStore("kv");
+    let out;
+    Promise.resolve(fn(st, (v) => { out = v; })).catch(fail);
+    tx.oncomplete = () => ok(out);
+    tx.onerror = () => fail(tx.error);
+  });
+}
+const kvGet = (k) => kv("readonly", (st, set) => { const r = st.get(k); r.onsuccess = () => set(r.result); }).catch(() => undefined);
+const kvSet = (k, v) => kv("readwrite", (st) => { st.put(v, k); }).catch(() => {});
+const kvDel = (k) => kv("readwrite", (st) => { st.delete(k); }).catch(() => {});
+// 🔐 Nur einer schickt gleichzeitig: diese Seite ODER der Hintergrund-Helfer
+const ME = "page-" + Math.random().toString(36).slice(2, 8);
+const lockTake = () => kv("readwrite", (st, set) => {
+  const r = st.get("lock");
+  r.onsuccess = () => {
+    const l = r.result;
+    if (l && l.owner !== ME && l.until > Date.now()) { set(false); return; }
+    st.put({ owner: ME, until: Date.now() + 60000 }, "lock");
+    set(true);
+  };
+}).catch(() => true);
+const lockFree = () => kv("readwrite", (st) => {
+  const r = st.get("lock");
+  r.onsuccess = () => { if (r.result?.owner === ME) st.delete("lock"); };
+}).catch(() => {});
+// Stand der Warteschlange aus dem gemeinsamen Speicher holen (der Hintergrund-Helfer hat vielleicht schon nachgeschickt)
+async function queueFromStore() {
+  const q = await kvGet("queue");
+  if (!Array.isArray(q)) return null;
+  const flushed = await kvGet("flushed");
+  if (flushed?.n) {
+    await kvDel("flushed");
+    setTimeout(() => toast(T(`✅ ${flushed.n} ${flushed.n === 1 ? "Änderung wurde" : "Änderungen wurden"} im Hintergrund nachgeschickt`,
+      `✅ ${flushed.n} ${flushed.n === 1 ? "change was" : "changes were"} sent in the background`)), 300);
+  }
+  return q;
+}
+window.einkaufslisteFlushGate = {
+  async acquire() {
+    if (!(await lockTake())) return false;
+    const q = await queueFromStore();
+    if (q) window.einkaufslisteQueue?.replace(q);
+    return true;
+  },
+  release() { lockFree(); },
+};
+window.addEventListener("einkaufsliste-queue", (e) => { kvSet("queue", e.detail || []); });
+function askBackgroundSync() {
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (_) { /* egal */ }
+  if (!q.length || !("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.ready.then((reg) => reg.sync?.register("el-queue")).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) askBackgroundSync(); });
+window.addEventListener("pagehide", askBackgroundSync);
+const T = (de, en) => (EN ? en : de);
+
+// ---------------------------------------------------------------- 🔲 Bausteine, die sonst Home Assistant mitbringt
+let ICONS = null;
+const waiting = new Set();
+fetch(BASE + "icons.json").then((r) => r.json()).then((j) => { ICONS = j; for (const el of waiting) el.draw(); waiting.clear(); }).catch(() => {});
+class ElIcon extends HTMLElement {
+  static get observedAttributes() { return ["icon"]; }
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>
+      :host { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; flex:0 0 auto;
+        width:var(--mdc-icon-size, 24px); height:var(--mdc-icon-size, 24px); fill:currentColor; }
+      :host([hidden]) { display:none; } svg { width:100%; height:100%; display:block; }</style><svg viewBox="0 0 24 24"><path></path></svg>`;
+  }
+  connectedCallback() { this.draw(); }
+  attributeChangedCallback() { this.draw(); }
+  draw() {
+    const name = String(this.getAttribute("icon") || "").replace(/^mdi:/, "");
+    if (!ICONS) { waiting.add(this); return; }
+    this.shadowRoot.querySelector("path").setAttribute("d", ICONS[name] || "");
+  }
+}
+if (!customElements.get("ha-icon")) customElements.define("ha-icon", ElIcon);
+class ElCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>:host { display:block; background:var(--ha-card-background, var(--card-background-color));
+      border-radius:var(--ha-card-border-radius, 12px); box-shadow:0 1px 3px rgba(0,0,0,.12); color:var(--primary-text-color); }</style><slot></slot>`;
+  }
+}
+if (!customElements.get("ha-card")) customElements.define("ha-card", ElCard);
+
+// ---------------------------------------------------------------- 🔑 Anmeldung (wie die Home-Assistant-App)
+let auth = get(K.auth, null);
+async function tokenRequest(body) {
+  const r = await fetch("/auth/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CLIENT_ID, ...body }) });
+  if (!r.ok) throw Object.assign(new Error("token " + r.status), { status: r.status });
+  const j = await r.json();
+  return { access: j.access_token, refresh: j.refresh_token || auth?.refresh, expires: Date.now() + (j.expires_in || 1800) * 1000 - 60000 };
+}
+function startLogin() {
+  const state = Math.random().toString(36).slice(2);
+  sessionStorage.setItem("elapp_state", state);
+  try { localStorage.setItem("elapp_state", state); } catch (_) { /* egal */ } // iPhone: der Sitzungsspeicher kann beim Zurückkommen von der Anmeldung leer sein
+  location.href = "/auth/authorize?" + new URLSearchParams({ response_type: "code", client_id: CLIENT_ID, redirect_uri: CLIENT_ID, state });
+}
+async function finishLogin() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get("code")) return;
+  history.replaceState(null, "", BASE);
+  const savedState = sessionStorage.getItem("elapp_state") || (() => { try { return localStorage.getItem("elapp_state"); } catch (_) { return null; } })();
+  if (!savedState || q.get("state") !== savedState) return; // ohne gemerkten Wert (null) nie durchlassen
+  try { localStorage.removeItem("elapp_state"); } catch (_) { /* egal */ }
+  auth = await tokenRequest({ grant_type: "authorization_code", code: q.get("code") });
+  put(K.auth, auth); kvSet("auth", { ...auth, client_id: CLIENT_ID });
+}
+// 🔑 Eigene Anmeldung: Benutzer, Passwort, ggf. 2-Faktor-Code. Benutzt dieselbe offizielle Anmelde-Schnittstelle wie die
+// Home-Assistant-Seite (/auth/login_flow) – Home Assistant prüft alles selbst, die Rechte bleiben gleich.
+// Vorteil: Die Anmeldeseite (/frontend_latest, /static) wird nicht gebraucht – hinter einem Reverse Proxy reicht /einkaufsliste/*, /auth/*, /api/*.
+let flow = null; // { id, step, schema, errors, ph }
+let flowBusy = false, flowN = 0, flowLast = {}; // flowN: jede Antwort von Home Assistant zeichnet das Formular neu (z. B. mit Fehlermeldung)
+const FLOW_LABEL = { username: ["Benutzername", "Username"], password: ["Passwort", "Password"], code: ["Code aus der Authentifizierungs-App", "Code from your authenticator app"],
+  multi_factor_auth_module: ["Zweiter Schritt", "Second step"], user: ["Benutzer", "User"] };
+const FLOW_ERR = { invalid_auth: ["Benutzername oder Passwort stimmt nicht.", "Wrong username or password."], invalid_code: ["Der Code stimmt nicht.", "The code is wrong."],
+  invalid_login: ["Benutzername oder Passwort stimmt nicht.", "Wrong username or password."], login_expired: ["Zu lange gewartet – bitte nochmal anmelden.", "Took too long – please log in again."] };
+async function flowPost(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.message || "login " + r.status), { status: r.status });
+  return j;
+}
+async function flowStart() {
+  if (flowBusy) return;
+  flowBusy = true;
+  try {
+    const r = await fetch("/auth/providers");
+    if (!r.ok) throw Object.assign(new Error("providers " + r.status), { status: r.status });
+    const j = await r.json();
+    const list = Array.isArray(j) ? j : j.providers || [];
+    const pr = list.find((x) => x.type === "homeassistant") || list[0];
+    if (!pr) throw new Error("no provider");
+    await flowStep(await flowPost("/auth/login_flow", { client_id: CLIENT_ID, handler: [pr.type, pr.id], redirect_uri: CLIENT_ID }));
+  } catch (err) {
+    flow = null;
+    toast(err.status === 403 ? T("Zu viele Versuche – Home Assistant hat kurz gesperrt.", "Too many attempts – Home Assistant blocked you for a while.") : T("Anmelden geht gerade nicht – kein Netz?", "Can't log in right now – no connection?"));
+    update();
+  } finally { flowBusy = false; }
+}
+async function flowStep(res) {
+  if (res.type === "create_entry") { // ✅ geschafft: Schlüssel holen wie bisher
+    flow = null;
+    auth = await tokenRequest({ grant_type: "authorization_code", code: res.result });
+    put(K.auth, auth); kvSet("auth", { ...auth, client_id: CLIENT_ID });
+    update(); connect();
+    return;
+  }
+  if (res.type === "abort") { flow = null; toast(T("Anmeldung abgebrochen", "Login aborted") + (res.reason ? ` (${res.reason})` : "")); update(); return; }
+  flow = { n: ++flowN, id: res.flow_id, step: res.step_id, schema: Array.isArray(res.data_schema) ? res.data_schema : [], errors: res.errors || {}, ph: res.description_placeholders || {} };
+  update();
+}
+async function flowSubmit(form) {
+  if (!flow || flowBusy) return;
+  flowBusy = true;
+  const btn = form.querySelector("button[type=submit]"); if (btn) btn.disabled = true;
+  const data = {};
+  for (const f of flow.schema) {
+    const el = form.elements[f.name];
+    if (!el) continue;
+    data[f.name] = f.type === "boolean" ? el.checked : el.value;
+  }
+  flowLast = { ...data }; delete flowLast.password; delete flowLast.code; // Benutzername bleibt stehen, wenn das Passwort falsch war
+  try { await flowStep(await flowPost(`/auth/login_flow/${encodeURIComponent(flow.id)}`, { ...data, client_id: CLIENT_ID })); }
+  catch (err) { flow = null; toast(err.status === 403 ? T("Zu viele Versuche – Home Assistant hat kurz gesperrt.", "Too many attempts – Home Assistant blocked you for a while.") : T("Das hat nicht geklappt – bitte nochmal.", "That didn't work – please try again.")); update(); }
+  finally { flowBusy = false; }
+}
+function flowHtml() {
+  const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const err = Object.values(flow.errors || {}).map((e) => (FLOW_ERR[e] ? T(...FLOW_ERR[e]) : e));
+  const fields = flow.schema.map((f) => {
+    const lab = FLOW_LABEL[f.name] ? T(...FLOW_LABEL[f.name]) : f.name;
+    if (f.type === "select") {
+      const opts = Array.isArray(f.options) ? f.options : Object.entries(f.options || {});
+      return `<label>${esc(lab)}<select name="${esc(f.name)}">${opts.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select></label>`;
+    }
+    if (f.type === "boolean") return `<label class="chk"><input type="checkbox" name="${esc(f.name)}"> ${esc(lab)}</label>`;
+    const kind = f.name === "password" ? `type="password" autocomplete="current-password"` : f.name === "code" ? `inputmode="numeric" autocomplete="one-time-code"` : f.name === "username" ? `autocomplete="username" autocapitalize="none" spellcheck="false"` : "";
+    return `<label>${esc(lab)}<input name="${esc(f.name)}" ${kind} value="${esc(flowLast[f.name] || "")}" required></label>`;
+  }).join("");
+  const hint = flow.step === "mfa" ? `<p class="small">${T("Öffne deine Authentifizierungs-App und tippe den Code ein.", "Open your authenticator app and enter the code.")}</p>` : "";
+  return `<form class="lform" data-flow="${flow.n}" autocomplete="on">${hint}${err.length ? `<p class="lerr">${err.map(esc).join("<br>")}</p>` : ""}${fields}<button class="big" type="submit">${flow.step === "init" ? T("Anmelden", "Log in") : T("Weiter", "Continue")}</button></form>`;
+}
+
+async function accessToken() {
+  if (auth && auth.expires > Date.now()) return auth.access;
+  auth = { ...(await tokenRequest({ grant_type: "refresh_token", refresh_token: auth.refresh })), refresh: auth.refresh };
+  put(K.auth, auth); kvSet("auth", { ...auth, client_id: CLIENT_ID });
+  return auth.access;
+}
+
+// ---------------------------------------------------------------- 🔌 Verbindung
+let ws = null, ready = false, msgId = 1, retry = null;
+const pending = new Map();
+const subs = new Map(); // eigene Abo-Nummer -> { msg, cb, serverId }
+let states = get(K.states, {}), user = get(K.user, null);
+let services = get(K.services, {}); // 🍟 nur die Dienste, nach denen die Karte fragt (z. B. Airfryer Control) – nicht die ganze Liste
+let lastData = get(K.data, null);
+
+function connect() {
+  clearTimeout(retry);
+  if (!auth || (ws && ws.readyState <= 1)) return;
+  if (navigator.onLine === false) { update(); return; }
+  try { ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/api/websocket"); } catch (_) { later(); return; }
+  ws.onmessage = async (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "auth_required") {
+      try { ws.send(JSON.stringify({ type: "auth", access_token: await accessToken() })); }
+      catch (err) { if ([400, 401].includes(err.status)) logout(true); else ws.close(); } // 403 (Sperre, WLAN-Anmeldeseite) ist KEIN ungültiges Token – nicht abmelden
+    } else if (m.type === "auth_invalid") {
+      auth.expires = 0; put(K.auth, auth); kvSet("auth", { ...auth, client_id: CLIENT_ID }); ws.close();
+    } else if (m.type === "auth_ok") {
+      ready = true;
+      for (const s of subs.values()) sendSub(s);
+      loadUserAndStates();
+      update();
+    } else if (m.type === "event") {
+      for (const s of subs.values()) if (s.serverId === m.id) s.onEvent(m.event);
+    } else if (m.type === "result") {
+      const p = pending.get(m.id);
+      if (p) { pending.delete(m.id); m.success ? p.ok(m.result) : p.fail(m.error || {}); }
+    }
+  };
+  ws.onclose = () => { ready = false; for (const p of pending.values()) p.fail({ code: "lost", message: T("📴 Keine Verbindung", "📴 No connection") }); pending.clear(); update(); later(); };
+  ws.onerror = () => { try { ws.close(); } catch (_) { /* egal */ } };
+}
+function later() { clearTimeout(retry); retry = setTimeout(connect, 5000); }
+function raw(msg) {
+  return new Promise((ok, fail) => {
+    if (!ready) { fail({ code: "lost", message: T("📴 Ohne Netz geht das gerade nicht", "📴 That needs a connection") }); return; }
+    const id = msgId++;
+    pending.set(id, { ok, fail });
+    ws.send(JSON.stringify({ id, ...msg }));
+  });
+}
+function sendSub(s) {
+  s.serverId = msgId++;
+  pending.set(s.serverId, { ok: () => {}, fail: (e) => s.onError?.(e) });
+  ws.send(JSON.stringify({ id: s.serverId, ...s.msg }));
+}
+async function loadUserAndStates() {
+  try { user = await raw({ type: "auth/current_user" }); put(K.user, user); } catch (_) { /* später */ }
+  try { // 🍟 Gibt es Airfryer Control? Dann zeigt der Kochmodus den Knopf „An Airfryer Control schicken“ – wie in Home Assistant
+    const sv = await raw({ type: "get_services" });
+    services = {};
+    for (const d of ["airfryer_control"]) if (sv && sv[d]) services[d] = sv[d];
+    // 📱 Melde-Dienste (z. B. mobile_app_…) nur mit Namen merken – für ⚙️ → Extras → ⏰ Timer-Meldung („Melden an“)
+    if (sv?.notify) services.notify = Object.fromEntries(Object.keys(sv.notify).map((n) => [n, {}]));
+    put(K.services, services);
+  } catch (_) { /* später */ }
+  try {
+    const all = await raw({ type: "get_states" });
+    states = {};
+    for (const st of all) if (/^(person|zone)\./.test(st.entity_id)) states[st.entity_id] = st;
+    put(K.states, states);
+    const ids = Object.keys(states);
+    if (ids.length) {
+      subs.set("ents", { msg: { type: "subscribe_entities", entity_ids: ids }, onEvent: (ev) => {
+        for (const [id, v] of Object.entries(ev.a || {})) states[id] = { entity_id: id, state: v.s, attributes: v.a || {} };
+        for (const [id, v] of Object.entries(ev.c || {})) {
+          const old = states[id] || { entity_id: id, attributes: {} };
+          const plus = v["+"] || {};
+          states[id] = { ...old, state: plus.s ?? old.state, attributes: { ...old.attributes, ...(plus.a || {}) } };
+        }
+        put(K.states, states);
+        update();
+      } });
+      sendSub(subs.get("ents"));
+    }
+  } catch (_) { /* später */ }
+  update();
+}
+window.addEventListener("online", connect);
+window.addEventListener("offline", () => { try { ws?.close(); } catch (_) { /* egal */ } update(); });
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) return;
+  const q = await queueFromStore(); // erst abgleichen – vielleicht wurde im Hintergrund schon nachgeschickt
+  if (q && window.einkaufslisteQueue && JSON.stringify(q) !== JSON.stringify(window.einkaufslisteQueue.get())) {
+    window.einkaufslisteQueue.replace(q);
+    if (card && lastData) card.hass = makeHass();
+  }
+  connect();
+});
+
+// ---------------------------------------------------------------- 🗄️ Ohne Netz: gemerkte Antworten (Fotos, Produkte, Verlauf …)
+const READ_CACHE = new Set(["einkaufsliste/photo/get", "einkaufsliste/products", "einkaufsliste/log/get", "einkaufsliste/year/get", "einkaufsliste/barcode/info", "einkaufsliste/import/todo_lists"]);
+const cacheKey = (msg) => BASE + "__ws/" + encodeURIComponent(JSON.stringify(msg));
+async function cachePut(msg, res) { try { const c = await caches.open("einkaufsliste-daten"); await c.put(cacheKey(msg), new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json" } })); } catch (_) { /* egal */ } }
+async function cacheGet(msg) { try { const c = await caches.open("einkaufsliste-daten"); const r = await c.match(cacheKey(msg)); return r ? r.json() : undefined; } catch (_) { return undefined; } }
+
+// ---------------------------------------------------------------- 📷 Fotos der Artikel auf der Liste auch ohne Netz
+// Für Doofe: Solange Netz da ist, holt die App die Fotos aller offenen Artikel schon mal in den Speicher.
+// Im Funkloch im Laden sind sie dann trotzdem da. Abgehakt (oder von der Liste weg) = Foto fliegt wieder raus.
+const PHOTO_KEY = "elapp_photos", PHOTO_MAX = 80;
+let photoSyncT = null, photoSyncBusy = false;
+function schedulePhotoSync(data) { clearTimeout(photoSyncT); photoSyncT = setTimeout(() => photoSync(data).catch(() => {}), 4000); }
+async function photoSync(data) {
+  if (!ready || !data || photoSyncBusy) return;
+  photoSyncBusy = true;
+  try {
+    const photos = data.photos || {};
+    const pk = (n, t) => { const a = String(n || "").trim().toLowerCase(), b = String(t || "").trim().toLowerCase(); return b ? `${a}|${b}` : a; };
+    const want = new Map();
+    for (const it of data.items || []) {
+      if (it.checked || want.size >= PHOTO_MAX) continue;
+      for (const k of [pk(it.name, it.note), pk(it.name)]) if (photos[k] && photos[k] !== "queued") { want.set(k, photos[k]); break; }
+    }
+    const have = get(PHOTO_KEY, {});
+    const c = await caches.open("einkaufsliste-daten");
+    for (const k of Object.keys(have)) { // ✔️ abgehakt oder weg: aus dem Offline-Speicher löschen
+      if (!want.has(k)) { await c.delete(cacheKey({ type: "einkaufsliste/photo/get", name: k, index: 0 })).catch(() => {}); delete have[k]; }
+    }
+    for (const [k, upd] of want) {
+      if (have[k] === upd || !ready) continue; // schon da (und nicht geändert) – oder Netz weg
+      const msg = { type: "einkaufsliste/photo/get", name: k, index: 0 };
+      try { const res = await raw(msg); await cachePut(msg, res); have[k] = upd; } catch (_) { /* nächstes Mal */ }
+    }
+    put(PHOTO_KEY, have);
+  } finally { photoSyncBusy = false; }
+}
+
+// ---------------------------------------------------------------- 📷 Barcode-Scanner mit der Handykamera
+// Die Karte kennt den Scanner der Home-Assistant-App. Diese Seite spielt genau diesen Scanner nach –
+// so funktionieren alle Scan-Sachen der Karte (eintragen, mehrere scannen, im Laden abhaken, zuordnen).
+// Android/Chrome hat einen Barcode-Leser eingebaut; sonst (z. B. iPhone) liest ZXing (Apache 2.0) die Bilder.
+const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code", "aztec"];
+const EXT = {
+  config: { hasBarCodeScanner: !!(window.isSecureContext && navigator.mediaDevices?.getUserMedia) },
+  receiveMessage() {}, // wird von der Karte „angezapft“
+  fireMessage(msg) {
+    if (msg?.type === "bar_code/scan") scanOpen(msg.payload || {});
+    else if (msg?.type === "bar_code/close") scanClose();
+    else if (msg?.type === "bar_code/notify") scanNote(msg.payload?.message || "");
+  },
+};
+const toCard = (command, payload) => EXT.receiveMessage({ type: "command", command, payload });
+let scan = null;
+let zxingLoad = null;
+function loadZxing() {
+  if (window.ZXing) return Promise.resolve(window.ZXing);
+  return zxingLoad || (zxingLoad = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = BASE + "zxing.min.js?v=" + VERSION;
+    s.onload = () => (window.ZXing ? ok(window.ZXing) : fail(new Error("zxing")));
+    s.onerror = () => { zxingLoad = null; fail(new Error("zxing")); };
+    document.head.append(s);
+  }));
+}
+async function makeReader() {
+  if ("BarcodeDetector" in window) {
+    try {
+      const have = await BarcodeDetector.getSupportedFormats();
+      const formats = FORMATS.filter((f) => have.includes(f));
+      if (formats.includes("ean_13") && formats.includes("aztec")) { // ohne Aztec lieber ZXing (z. B. Penny-Code)
+        const det = new BarcodeDetector({ formats });
+        return async (video) => { const r = await det.detect(video); return r[0] ? { rawValue: r[0].rawValue, format: r[0].format } : null; };
+      }
+    } catch (_) { /* dann eben ZXing */ }
+  }
+  const Z = await loadZxing();
+  const reader = new Z.MultiFormatReader();
+  const F = Z.BarcodeFormat;
+  const hints = new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.QR_CODE, F.AZTEC]], [Z.DecodeHintType.TRY_HARDER, true]]);
+  reader.setHints(hints);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const names = { [F.EAN_13]: "ean_13", [F.EAN_8]: "ean_8", [F.UPC_A]: "upc_a", [F.UPC_E]: "upc_e", [F.CODE_128]: "code_128", [F.CODE_39]: "code_39", [F.ITF]: "itf", [F.QR_CODE]: "qr_code", [F.AZTEC]: "aztec" };
+  let n = 0;
+  return async (video) => {
+    const w = video.videoWidth, h = video.videoHeight;
+    if (!w || !h) return null;
+    // reihum: Mitte-Streifen (Strichcodes), ganzes Bild, großes und kleines Quadrat (QR/Aztec, z. B. auf einem Handy-Bildschirm)
+    const m = Math.min(w, h);
+    const wins = [[w * 0.05, h * 0.25, w * 0.9, h * 0.5], [0, 0, w, h], [(w - m * 0.8) / 2, (h - m * 0.8) / 2, m * 0.8, m * 0.8], [(w - m * 0.5) / 2, (h - m * 0.5) / 2, m * 0.5, m * 0.5]];
+    const [x, y, cw, ch] = wins[n++ % wins.length];
+    const scale = Math.min(2, 900 / Math.max(cw, ch));
+    canvas.width = Math.round(cw * scale); canvas.height = Math.round(ch * scale);
+    ctx.drawImage(video, x, y, cw, ch, 0, 0, canvas.width, canvas.height);
+    try {
+      const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));
+      const r = reader.decodeWithState(bmp);
+      return { rawValue: r.getText(), format: names[r.getBarcodeFormat()] || "unknown" };
+    } catch (_) { return null; } finally { reader.reset(); }
+  };
+}
+async function scanOpen(p) {
+  scanClose(true);
+  const el = document.createElement("div");
+  el.className = "scan";
+  el.innerHTML = `<video playsinline muted autoplay></video><div class="shade"></div>
+    <div class="top"><h2></h2><p></p></div><div class="msg"></div>
+    <div class="btns">${p.alternative_option_label ? `<button class="main" data-b="alt"></button>` : ""}<button data-b="flip" title="${T("Kamera wechseln", "Switch camera")}">${ib("camera-flip-outline", "")}</button><button data-b="x">${ib("close", T("Schließen", "Close"))}</button></div>`;
+  el.querySelector("h2").textContent = p.title || T("Barcode scannen", "Scan barcode");
+  el.querySelector(".top p").textContent = p.description || "";
+  const alt = el.querySelector('[data-b="alt"]');
+  if (alt) alt.textContent = p.alternative_option_label;
+  document.body.append(el);
+  const me = scan = { el, stream: null, timer: null, last: { code: null, at: 0 }, noteTimer: null };
+  el.querySelector('[data-b="x"]').onclick = () => { scanClose(); toCard("bar_code/aborted", { reason: "canceled" }); };
+  if (alt) alt.onclick = () => { scanClose(); toCard("bar_code/aborted", { reason: "alternative_options" }); };
+  if (!history.state?.elScan) history.pushState({ elScan: 1 }, ""); // Zurück-Taste am Handy schließt den Scanner
+  try {
+    me.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (err) {
+    if (scan !== me) return;
+    scanNote(err?.name === "NotAllowedError"
+      ? T("📷 Die Kamera ist nicht erlaubt. Bitte in den Browser-Einstellungen für diese Seite erlauben.", "📷 Camera not allowed. Please allow it for this page in the browser settings.")
+      : T("📷 Keine Kamera gefunden.", "📷 No camera found."), true);
+    return;
+  }
+  if (scan !== me) { me.stream.getTracks().forEach((t) => t.stop()); return; }
+  const video = el.querySelector("video");
+  video.srcObject = me.stream;
+  try { await video.play(); } catch (_) { /* startet trotzdem */ }
+  // 🔄 Vorder-/Rückkamera wechseln: erst die laufende aus (viele Handys erlauben nur eine), dann die andere suchen
+  let facing = "environment";
+  el.querySelector('[data-b="flip"]').onclick = async () => {
+    const md = navigator.mediaDevices;
+    const oldId = me.stream?.getVideoTracks()[0]?.getSettings?.().deviceId;
+    let cams = [];
+    try { cams = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput"); } catch (_) { /* egal */ }
+    me.stream?.getTracks().forEach((t) => t.stop());
+    const want = facing === "user" ? "environment" : "user";
+    const isFront = (c) => /front|user|vorder|selfie/i.test(c.label || "");
+    const other = cams.filter((c) => c.deviceId && c.deviceId !== oldId);
+    const pick = other.find((c) => (want === "user" ? isFront(c) : c.label && !isFront(c))) || other[0];
+    const tries = [...(pick ? [{ deviceId: { exact: pick.deviceId } }] : []), { facingMode: { exact: want } }, { facingMode: want }];
+    let next = null;
+    for (const video of tries) {
+      try {
+        const st = await md.getUserMedia({ audio: false, video: { ...video, width: { ideal: 1280 }, height: { ideal: 720 } } });
+        const got = st.getVideoTracks()[0]?.getSettings?.() || {};
+        if (got.deviceId && got.deviceId === oldId && cams.length > 1) { st.getTracks().forEach((t) => t.stop()); continue; }
+        next = st; facing = got.facingMode || want; break;
+      } catch (_) { /* nächster Versuch */ }
+    }
+    if (!next) {
+      scanNote(T("📷 Nur eine Kamera gefunden.", "📷 Only one camera found."));
+      try { next = await md.getUserMedia({ audio: false, video: oldId ? { deviceId: { exact: oldId } } : { facingMode: facing } }); } catch (_) { return; }
+    }
+    if (scan !== me) { next.getTracks().forEach((t) => t.stop()); return; }
+    me.stream = next;
+    video.srcObject = next;
+    try { await video.play(); } catch (_) { /* egal */ }
+  };
+  let read;
+  try { read = await makeReader(); } catch (_) {
+    scanNote(T("⚠️ Der Barcode-Leser konnte nicht geladen werden – einmal mit Netz öffnen.", "⚠️ The barcode reader could not be loaded – open the app once with a connection."), true);
+    return;
+  }
+  const tick = async () => {
+    if (scan !== me) return;
+    let hit = null;
+    try { hit = await read(video); } catch (_) { /* nächstes Bild */ }
+    if (scan !== me) return;
+    // gleiche Packung bleibt im Bild? Erst wieder melden, wenn sie 2,5 Sekunden weg war
+    if (hit?.rawValue && hit.rawValue === me.last.code && Date.now() - me.last.at < 2500) me.last.at = Date.now();
+    else if (hit?.rawValue) {
+      me.last = { code: hit.rawValue, at: Date.now() };
+      { try { const f = { off: 0, low: 0.5, normal: 1, high: 2 }[localStorage.getItem("einkaufsliste_haptic")] ?? 1; if (f > 0) navigator.vibrate?.(Math.round(40 * f)); } catch (_) { /* egal */ } } // 📳 Stärke wie in Meine Ansicht → Vibration
+      const shade = el.querySelector(".shade");
+      shade.classList.add("hit"); setTimeout(() => shade.classList.remove("hit"), 600);
+      toCard("bar_code/scan_result", hit);
+    }
+    me.timer = setTimeout(tick, 120);
+  };
+  tick();
+}
+function scanNote(text, stay = false) {
+  if (!scan) return;
+  const m = scan.el.querySelector(".msg");
+  text = noLead(text);
+  m.textContent = text;
+  clearTimeout(scan.noteTimer);
+  if (!stay) scan.noteTimer = setTimeout(() => { if (m.textContent === text) m.textContent = ""; }, 3000);
+}
+function scanClose(quiet) {
+  if (!scan) return;
+  const s = scan;
+  scan = null;
+  clearTimeout(s.timer); clearTimeout(s.noteTimer);
+  s.stream?.getTracks().forEach((t) => t.stop());
+  s.el.remove();
+  // Zurück-Eintrag erst wegräumen, wenn nicht gleich der nächste Scanner aufgeht (z. B. „Mehrere scannen“)
+  if (!quiet) setTimeout(() => { if (!scan && history.state?.elScan) { ignorePop = true; history.back(); } }, 50);
+}
+let ignorePop = false;
+window.addEventListener("popstate", () => {
+  if (ignorePop) { ignorePop = false; return; }
+  if (scan) { scanClose(true); toCard("bar_code/aborted", { reason: "canceled" }); return; }
+  if (history.state?.elGuard || history.state?.elScan) return;
+  // ↩️ Zurück gedrückt: einen Schritt zurück in der Karte (Fenster zu, Einstellungen hoch, Laden-Modus aus …)
+  if (card?.einkaufslisteBack?.()) setTimeout(syncGuard, 60);
+});
+
+// ↩️ Zurück-Taste am Handy: Solange in der Karte etwas „offen“ ist, liegt ein Merkzettel im Verlauf.
+// Zurück nimmt den Merkzettel weg und geht einen Schritt zurück. Ist nichts mehr offen, geht die App zu.
+let guardTimer = null;
+function syncGuard() {
+  guardTimer = null;
+  if (!card || scan || !card.einkaufslisteIsRoot) return;
+  const open = !card.einkaufslisteIsRoot();
+  const st = history.state;
+  if (open && !st?.elGuard && !st?.elScan) { // 🧷 Verlaufseintrag, zu dem man zurückkehrt, ohne Scroll-Wiederherstellung (sonst springt die Liste beim Schließen kurz nach oben)
+    const prevSR = history.scrollRestoration;
+    try { history.scrollRestoration = "manual"; } catch (_) { /* egal */ }
+    history.pushState({ elGuard: 1 }, "");
+    try { history.scrollRestoration = prevSR || "auto"; } catch (_) { /* egal */ }
+  }
+  else if (!open && st?.elGuard) { ignorePop = true; history.back(); }
+}
+const scheduleGuard = () => { if (!guardTimer) guardTimer = setTimeout(syncGuard, 80); };
+window.addEventListener("einkaufsliste-nav", scheduleGuard);
+new MutationObserver(scheduleGuard).observe(document.body, { childList: true });
+
+// ---------------------------------------------------------------- 🏠 „Home Assistant“ für die Karte
+function makeHass() {
+  return {
+    connected: ready,
+    language: EN ? "en" : "de",
+    locale: { language: EN ? "en" : "de" },
+    user: user || { id: "", name: "", is_admin: false },
+    states,
+    services,
+    auth: { external: EXT.config.hasBarCodeScanner ? EXT : undefined },
+    async callWS(msg) {
+      const plain = { ...msg };
+      if (ready) {
+        try {
+          const res = await raw(plain);
+          if (READ_CACHE.has(plain.type)) cachePut(plain, res);
+          return res;
+        } catch (err) {
+          if (err.code !== "lost" || !READ_CACHE.has(plain.type)) throw err;
+        }
+      }
+      if (READ_CACHE.has(plain.type)) { const hit = await cacheGet(plain); if (hit !== undefined) return hit; }
+      throw { code: "lost", message: T("📴 Ohne Netz geht das gerade nicht", "📴 That needs a connection") };
+    },
+    connection: {
+      async subscribeMessage(cb, msg) {
+        const key = "s" + msgId++;
+        const s = { msg, onEvent: (data) => { if (msg.type === "einkaufsliste/subscribe") { lastData = data; put(K.data, data); schedulePhotoSync(data); } cb(data); } };
+        subs.set(key, s);
+        if (msg.type === "einkaufsliste/subscribe" && lastData) setTimeout(() => cb(lastData), 0); // letzter Stand sofort – auch ohne Netz
+        if (ready) sendSub(s);
+        return () => { subs.delete(key); if (ready && s.serverId) raw({ type: "unsubscribe_events", subscription: s.serverId }).catch(() => {}); };
+      },
+    },
+    async fetchWithAuth(url, opts = {}) {
+      const token = await accessToken();
+      return fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer " + token } });
+    },
+  };
+}
+
+// ---------------------------------------------------------------- 🖼️ Seite
+let card = null;
+const LEAD_EMOJI = /^\s*(?:\p{Extended_Pictographic}|[▥✓])[\uFE0F\u200D\p{Extended_Pictographic}]*\s*/u; // Emoji vorn weg (Meldungen haben kein Symbol-Platz)
+const noLead = (t) => String(t || "").replace(LEAD_EMOJI, "");
+const ib = (icon, text) => `<ha-icon icon="mdi:${icon}"></ha-icon><span>${text}</span>`; // Symbol + Text für Knöpfe
+function toast(msg) {
+  msg = noLead(msg);
+  document.querySelectorAll("body > .toast").forEach((t) => t.remove());
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+  document.body.append(el); setTimeout(() => el.remove(), 3500);
+}
+window.addEventListener("hass-notification", (e) => toast(e.detail?.message || ""));
+function update() {
+  const wrap = document.getElementById("wrap");
+  if (!auth) {
+    card = null;
+    if (flow && navigator.onLine !== false && wrap.querySelector(`form.lform[data-flow="${flow.n}"]`)) return; // 🔑 nicht neu zeichnen, während getippt wird
+    wrap.innerHTML = `<div class="login"><img src="icon-192.png" alt=""><h1>${T("Einkaufsliste", "Shopping list")}</h1>
+      <p>${T("Einmal mit deinem Home-Assistant-Benutzer anmelden. Danach funktioniert die Liste auch ohne Netz.", "Log in once with your Home Assistant user. After that the list also works without a connection.")}</p>
+      ${navigator.onLine === false ? `<p class="small">${T("Zum ersten Anmelden braucht es einmal Netz.", "The first login needs a connection once.")}</p>`
+        : flow ? flowHtml() : `<button class="big" id="loginBtn">${T("Anmelden", "Log in")}</button>`}
+      <p class="small">${T("Tipp: Im Browser-Menü „Zum Startbildschirm hinzufügen“ – dann hast du ein eigenes Symbol.", "Tip: use “Add to Home screen” in the browser menu to get an app icon.")}</p>
+      ${navigator.onLine === false ? "" : `<p class="small"><button class="link" id="haLoginBtn" type="button">${T("Mit der Home-Assistant-Seite anmelden", "Log in with the Home Assistant page")}</button></p>`}</div>`;
+    document.getElementById("loginBtn")?.addEventListener("click", flowStart);
+    document.getElementById("haLoginBtn")?.addEventListener("click", startLogin); // 🚪 alter Weg, z. B. für „vertrauenswürdige Netzwerke“
+    const lf = wrap.querySelector("form.lform");
+    if (lf) {
+      lf.addEventListener("submit", (e) => { e.preventDefault(); flowSubmit(lf); });
+      setTimeout(() => ([...lf.querySelectorAll("input,select")].find((x) => !x.value) || lf.querySelector("input,select"))?.focus(), 30);
+    }
+    return;
+  }
+  if (!customElements.get("einkaufsliste-card")) {
+    if (!wrap.querySelector(".loading")) wrap.innerHTML = `<p class="small loading" style="text-align:center;margin-top:30vh">⏳ ${T("Lade …", "Loading …")}</p>`;
+    return;
+  }
+  if (!card) {
+    wrap.innerHTML = ""; // 🟢 Leiste (verbunden · 👁️ · 🔓 · Version) bringt die Karte selbst mit
+    card = document.createElement("einkaufsliste-card");
+    card.setConfig({ title: "Einkaufsliste" });
+    wrap.append(card);
+    // 🚪 Abmelden ganz unten – damit man beim Abhaken nicht aus Versehen draufkommt
+    const foot = document.createElement("div");
+    foot.className = "foot";
+    foot.innerHTML = `<button id="viewBtn" title="${T("Meine Ansicht – was ich beim Artikel sehe", "My view – what I see on items")}">${ib("eye-outline", T("Ansicht", "View"))}</button><button id="speakBtn" title="${T("Die offenen Artikel vorlesen (nochmal antippen = Stopp)", "Read the open items aloud (tap again = stop)")}">${ib("volume-high", T("Vorlesen", "Read aloud"))}</button><button id="guideBtn">${ib("book-open-page-variant-outline", T("Anleitung", "Guide"))}</button><button id="logoutBtn">${T("Abmelden", "Log out")}</button>`;
+    wrap.append(foot);
+    // 🚪 Abmelden nur unten in der Einkaufsliste und auf der ersten Seite der Einstellungen
+    const showFoot = () => {
+      foot.hidden = !!card._page || !(card._view === "list" || (card._view === "settings" && !card._setSec)); // auf Seiten (Fotos, Karten, Gar-Zeiten …) keine Knöpfe unten
+      document.getElementById("viewBtn").hidden = card._view !== "list"; // 👁️ Ansicht nur bei der Liste
+      document.getElementById("viewBtn").classList.toggle("on", !!card._myViewOpen && card._view === "list");
+      document.getElementById("speakBtn").hidden = card._view !== "list"; // 🔊 Vorlesen nur bei der Liste
+      const shop = !!card._shopMode && card._view === "list"; // 🛒 Laden-Modus: unten nur „🔊 Vorlesen“
+      for (const id of ["viewBtn", "guideBtn", "logoutBtn"]) { const b = document.getElementById(id); if (b && shop) b.hidden = true; else if (b && id !== "viewBtn") b.hidden = false; }
+    };
+    window.addEventListener("einkaufsliste-nav", () => setTimeout(showFoot, 0));
+    showFoot();
+    document.getElementById("guideBtn").addEventListener("click", () => card._showGuide?.());
+    document.getElementById("speakBtn").addEventListener("click", (e) => { const on = !!card.toggleSpeak?.(); e.currentTarget.classList.toggle("on", on); e.currentTarget.innerHTML = on ? ib("stop", T("Stopp", "Stop")) : ib("volume-high", T("Vorlesen", "Read aloud")); });
+    window.addEventListener("einkaufsliste-speak-end", () => { const b = document.getElementById("speakBtn"); if (b) { b.classList.remove("on"); b.innerHTML = ib("volume-high", T("Vorlesen", "Read aloud")); } });
+    document.getElementById("viewBtn").addEventListener("click", (e) => e.currentTarget.classList.toggle("on", !!card.toggleMyView?.()));
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (confirm(T("Abmelden? Noch nicht gesendete Änderungen gehen verloren.", "Log out? Changes not sent yet will be lost."))) logout(false);
+    });
+  }
+  runShortcut();
+  card.hass = makeHass();
+}
+// 📱 Schnellmenü am App-Symbol (lange drücken): ?do=add | shop | scan
+let shortcut = new URLSearchParams(location.search).get("do");
+if (shortcut) history.replaceState(null, "", BASE);
+let shortcutTries = 0;
+function runShortcut() {
+  if (!shortcut || !card) return;
+  if (!card._data || !card.shadowRoot) { if (shortcutTries++ < 30) setTimeout(runShortcut, 300); return; }
+  const what = shortcut;
+  shortcut = null;
+  setTimeout(() => {
+    const $ = (id) => card.shadowRoot.getElementById(id);
+    if (what === "add") { $("inName")?.focus(); $("inName")?.scrollIntoView({ block: "center" }); }
+    else if (what === "shop" && !$("btnShop")?.classList.contains("on")) $("btnShop")?.click();
+    else if (what === "scan" && !$("btnScan")?.hidden) $("btnScan")?.click();
+  }, 300);
+}
+function logout(silent) {
+  const refresh = auth?.refresh;
+  auth = null;
+  localStorage.removeItem(K.auth);
+  kvDel("auth");
+  if (!silent) {
+    for (const k of [K.data, K.user, K.states, K.services, "einkaufsliste_queue"]) localStorage.removeItem(k);
+    kvDel("queue"); kvDel("auth"); kvDel("flushed");
+    lastData = null; user = null; states = {}; services = {};
+    caches.delete("einkaufsliste-daten").catch(() => {});
+    if (refresh) fetch("/auth/token", { method: "POST", body: new URLSearchParams({ action: "revoke", token: refresh }) }).catch(() => {});
+  }
+  try { ws?.close(); } catch (_) { /* egal */ }
+  subs.clear();
+  update();
+}
+
+(async () => {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register(BASE + "sw.js", { scope: BASE }).catch(() => {});
+  try { await finishLogin(); } catch (_) { toast(T("Anmeldung hat nicht geklappt 🙈", "Login failed 🙈")); }
+  try { // 🔄 Warteschlange abgleichen, bevor die Karte startet
+    const q = await queueFromStore();
+    if (q) localStorage.setItem(QKEY, JSON.stringify(q));
+    else kvSet("queue", JSON.parse(localStorage.getItem(QKEY) || "[]"));
+    if (auth) kvSet("auth", { ...auth, client_id: CLIENT_ID });
+  } catch (_) { /* egal */ }
+  const s = document.createElement("script");
+  s.type = "module";
+  s.src = "/einkaufsliste/files/einkaufsliste-card.js?v=" + VERSION; // 📁 unter /einkaufsliste/ – beim Reverse Proxy reicht /einkaufsliste/*, /auth/*, /api/*
+  s.onload = () => customElements.whenDefined("einkaufsliste-card").then(update);
+  document.head.append(s);
+  update();
+  connect();
+})();
+</script>
+</body>
+</html>

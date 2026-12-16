@@ -1,0 +1,343 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up shopping list",
+        "description": "Almost done! Set the cleanup day and time later right in the card: ⚙️ → Cleanup.",
+        "data": {
+          "sidebar": "📌 Show in sidebar"
+        },
+        "data_description": {
+          "sidebar": "Adds a \"Einkaufsliste\" entry to the sidebar (full-page view). Off by default."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shopping list – options",
+        "description": "Cleanup (on/off, day, time) is now set right in the card: ⚙️ → Cleanup.",
+        "data": {
+          "reset_pin": "🔒 PIN für die Einstellungen zurücksetzen",
+          "sidebar": "📌 Show in sidebar"
+        },
+        "data_description": {
+          "reset_pin": "Anhaken, wenn die PIN für das Zahnrad in der Karte vergessen wurde. Danach ist das Zahnrad wieder ohne PIN offen.",
+          "sidebar": "Adds a \"Einkaufsliste\" entry to the sidebar (full-page view). Off by default."
+        }
+      }
+    }
+  },
+  "services": {
+    "add_item": {
+      "name": "Add item",
+      "description": "Adds an item. If it is on the list and checked, it gets unchecked.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "What to buy."
+        },
+        "store": {
+          "name": "Store",
+          "description": "Store name."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Category name."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "e.g. 2 litres"
+        },
+        "note": {
+          "name": "Note",
+          "description": "e.g. organic"
+        },
+        "for_whom": {
+          "name": "For whom",
+          "description": "Who is it for?"
+        },
+        "added_by": {
+          "name": "Added by",
+          "description": "Empty = the calling user."
+        },
+        "create_missing": {
+          "name": "Create missing",
+          "description": "On = a store or category that does not exist yet is created. Off (default) = error, so a typo does not create a new store."
+        },
+        "not_in": {
+          "name": "Not at",
+          "description": "Only for items without a store (\"Anywhere\"): the item does not show up in these stores' tabs (list of store names, e.g. dm)."
+        }
+      }
+    },
+    "get_items": {
+      "name": "Get items",
+      "description": "Reads the shopping list (changes nothing) and returns it as a response – for automations, Assist and AI.",
+      "fields": {
+        "status": {
+          "name": "Which items",
+          "description": "open = still to buy, checked = checked off, history = everything ever bought (with count)."
+        },
+        "store": {
+          "name": "Store",
+          "description": "Only items of this store (empty = all)."
+        }
+      }
+    },
+    "update_item": {
+      "name": "Update item",
+      "description": "Changes an item on the list. Only the given fields change, the item keeps its place.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Which item (as it is on the list)."
+        },
+        "store": {
+          "name": "Store",
+          "description": "Only look in this store (if the item exists more than once)."
+        },
+        "new_name": {
+          "name": "New name",
+          "description": "Empty = name stays."
+        },
+        "new_store": {
+          "name": "New store",
+          "description": "Move to this store (empty text = anywhere)."
+        },
+        "category": {
+          "name": "Category",
+          "description": "New category (empty text = no category)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "New quantity (empty text = none)."
+        },
+        "note": {
+          "name": "Note",
+          "description": "New note (empty text = none)."
+        },
+        "for_whom": {
+          "name": "For whom",
+          "description": "For whom (empty text = nobody)."
+        }
+      }
+    },
+    "add_store": {
+      "name": "Add store",
+      "description": "Creates a new store. If the name already exists, nothing happens.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Store name."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "e.g. mdi:cart (empty = cart)."
+        },
+        "color": {
+          "name": "Color",
+          "description": "e.g. #e53935 (empty = grey)."
+        }
+      }
+    },
+    "add_category": {
+      "name": "Add category",
+      "description": "Creates a new category. If the name already exists, nothing happens.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Category name."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "e.g. mdi:dog (empty = tag)."
+        },
+        "color": {
+          "name": "Color",
+          "description": "e.g. #8e24aa (empty = next color)."
+        }
+      }
+    },
+    "check_item": {
+      "name": "Check item",
+      "description": "Checks an item.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Which item?"
+        },
+        "store": {
+          "name": "Store",
+          "description": "Optional."
+        }
+      }
+    },
+    "remove_item": {
+      "name": "Remove item",
+      "description": "Removes an item completely.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Which item?"
+        },
+        "store": {
+          "name": "Store",
+          "description": "Optional."
+        },
+        "all": {
+          "name": "All matches",
+          "description": "On = remove every item with this name (e.g. Cola at Aldi AND Cola \"Anywhere\"). Off = only the first one."
+        }
+      }
+    },
+    "add_recipe": {
+      "name": "Add recipe",
+      "description": "Puts all ingredients of a recipe on the list.",
+      "fields": {
+        "name": {
+          "name": "Recipe",
+          "description": "Recipe name."
+        },
+        "added_by": {
+          "name": "Added by",
+          "description": "Empty = the calling user."
+        }
+      }
+    },
+    "create_recipe": {
+      "name": "Create recipe",
+      "description": "Creates a new recipe in the chef's hat – e.g. from an automation or a voice assistant. Either give a recipe link (everything is read from the page) or name, ingredients and steps yourself. Returns the new recipe ID.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Recipe name. Required unless a recipe link is given."
+        },
+        "ingredients": {
+          "name": "Ingredients",
+          "description": "One ingredient per line, e.g. \"200 g flour\" (or comma separated)."
+        },
+        "steps": {
+          "name": "Steps",
+          "description": "The steps, one per line."
+        },
+        "servings": {
+          "name": "Servings",
+          "description": "For how many people."
+        },
+        "group": {
+          "name": "Group",
+          "description": "Recipe group by name, e.g. \"Fish\"."
+        },
+        "image": {
+          "name": "Image link",
+          "description": "Link to a photo (JPG/PNG/WebP, max. 3 MB)."
+        },
+        "url": {
+          "name": "Recipe link",
+          "description": "Link to a recipe page. Fields you fill in win over the page."
+        }
+      }
+    },
+    "cleanup": {
+      "name": "Cleanup",
+      "description": "Checks all open items that are old enough. Nothing is deleted.",
+      "fields": {
+        "force": {
+          "name": "Check everything",
+          "description": "On = check all open items."
+        },
+        "min_age_days": {
+          "name": "Minimum age (days)",
+          "description": "Override once."
+        }
+      }
+    },
+    "angebote_melden": {
+      "name": "Report offers",
+      "description": "Send your own offers (e.g. from AppDaemon or a REST request) to the list. The card shows them like the Marktguru offers with 🏷️ at the matching item. Nothing is sent to the internet.",
+      "fields": {
+        "offers": {
+          "name": "Offers",
+          "description": "List of entries: name (required, item name), price (required), store, title, regular_price, valid_from, valid_until, description, currency (e.g. CHF), url (https link to the product page), country (e.g. CH, the offer's country)."
+        },
+        "source": {
+          "name": "Source",
+          "description": "Name of your source (e.g. denner). With “Replace” on, only the old offers of this source are replaced."
+        },
+        "replace": {
+          "name": "Replace",
+          "description": "On = old offers of this source are dropped. Off = add. Empty list + on = clear the source."
+        },
+        "country": {
+          "name": "Country",
+          "description": "Optional: country of all offers in this call (e.g. CH). Order: country on the offer → this field → currency (CHF = Switzerland). Offers with a country only show at items whose store is in that country (or that have no store yet)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "zuletzt_eingetragen": {
+        "name": "Zuletzt eingetragen"
+      },
+      "zuletzt_gekauft": {
+        "name": "Zuletzt gekauft"
+      },
+      "kochtimer": {
+        "name": "Kochtimer"
+      },
+      "kochmodus": {
+        "name": "Kochmodus"
+      },
+      "rezepte": {
+        "name": "Rezepte"
+      },
+      "gesundheit": {
+        "name": "Gesundheit",
+        "state": {
+          "ok": "Alles in Ordnung",
+          "hinweis": "Hinweis",
+          "problem": "Problem",
+          "unbekannt": "Unbekannt"
+        }
+      }
+    },
+    "binary_sensor": {
+      "etwas_zu_kaufen": {
+        "name": "Etwas zu kaufen"
+      }
+    }
+  },
+  "selector": {
+    "get_status": {
+      "options": {
+        "open": "Still to buy",
+        "checked": "Checked off",
+        "history": "Bought before (history)"
+      }
+    }
+  },
+  "issues": {
+    "grocy_key": {
+      "title": "Shopping list: Grocy rejects the API key",
+      "description": "The shopping list cannot sync with Grocy ({url}) because Grocy rejects the API key.\n\nFix: in Grocy open your user → API keys, create a new key and enter it in the card under ⚙️ → Import & backup → Grocy.\n\nThis notice disappears on its own once the sync works again (or Grocy sync is switched off)."
+    },
+    "grocy_unreachable": {
+      "title": "Shopping list: Grocy is not reachable",
+      "description": "The shopping list cannot reach Grocy ({url}).\n\nMessage: {error}\n\nCheck address, port and network. This notice disappears on its own once the sync works again (or Grocy sync is switched off)."
+    },
+    "offers_down": {
+      "title": "Shopping list: offers (Marktguru) not available",
+      "description": "The offers search could not fetch any offers from Marktguru.\n\nMessage: {error}\n\nUsually this is temporary – the list tries again by itself. The service is unofficial and may change. This notice disappears on its own once offers load again (or offers are switched off under ⚙️ → Extras → Offers)."
+    },
+    "recalls_down": {
+      "title": "Shopping list: recall warning not reachable",
+      "description": "The recall warning could not reach lebensmittelwarnung.de.\n\nMessage: {error}\n\nUsually this is temporary – the list tries again by itself. This notice disappears on its own once the check works again (or the recall warning is switched off)."
+    }
+  }
+}
