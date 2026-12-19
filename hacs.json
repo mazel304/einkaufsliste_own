@@ -1,7 +1,7 @@
 {
   "name": "Einkaufsliste eigene Version",
   "homeassistant": "2024.11.0",
-  "render_readme": true,
+  "render_readme": false,
   "zip_release": true,
   "filename": "einkaufsliste_own.zip"
 }
