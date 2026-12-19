@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-WWW = Path(__file__).resolve().parent.parent / "custom_components" / "einkaufsliste" / "www"
+WWW = Path(__file__).resolve().parent.parent / "custom_components" / "einkaufsliste_own" / "www"
 LOOKBEHIND = re.compile(r"\(\?<[=!]")
 
 

@@ -1,14 +1,14 @@
 <img src="docs/icon.png" width="96" align="right" alt="Icon">
 
-# 🛒 Shopping list for Home Assistant
+# 🛒 Your own shopping list for Home Assistant
 
 🇩🇪 **Deutsch?** → [README auf Deutsch](README.md)
 
 **The family shopping list right in your dashboard.** Several stores, categories, recipes and live sync on every phone. Every item shows who added it. Bought things get checked off and stay as “bought before”, so next time they are back on with a single tap.
 
-One click opens it right in your Home Assistant: [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=misterm2310&repository=einkaufslisten-card&category=integration) [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=einkaufsliste) [![Downloads](https://img.shields.io/github/downloads/misterm2310/einkaufslisten-card/total?label=Downloads)](https://github.com/misterm2310/einkaufslisten-card/releases)
+This independent version is based on the [official Shopping List](https://github.com/misterm2310/einkaufslisten-card), but uses its own Home Assistant domain, `einkaufsliste_own`, and a separate data store. [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mazel304&repository=einkaufsliste_own&category=integration) [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=einkaufsliste_own) [![Downloads](https://img.shields.io/github/downloads/mazel304/einkaufsliste_own/total?label=Downloads)](https://github.com/mazel304/einkaufsliste_own/releases)
 
-> ✅ **Official in HACS** (since 4 Nov 2026): just search HACS for **Einkaufsliste**, no custom repository needed any more. 🎉
+> This is a separate integration. Add its own public GitHub repository in HACS; its data is not shared with the official integration.
 
 > 🌍 The card was written in German and speaks English whenever your Home Assistant is not set to German (or with `language: en`). On a fresh English install the default stores, categories and recipe groups are English too. Your own entries are never translated. Spot a German leftover? Please open an issue.
 
@@ -58,7 +58,7 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 | ⭐ **Recipe stars** | Everyone gives their own 1–5 stars per recipe, the average is shown (e.g. ★★★★☆ 4.3). The ⭐ button next to the search sorts by **family favourite**. |
 | 📊 **Statistics** | ⚙️ → Data → Statistics: items bought most, purchases per store (with the 🧾 log in €), person and month. |
 | 🎫 **Guest link** | A link with PIN for neighbours or babysitters, without an HA account: only see the open list and check off, 24 hours at most. |
-| 📸 **Text from photo** | Photograph a shopping note or receipt; the card reads the text right on the device (handwriting only with luck – text can be corrected first). Headings like “Aldi:” on the note assign items to that store; with a receipt you can tap the right amount if there are several. **📷 Photo – one button for everything** (recipe editor, top right at “Inputs”, and “Suggest a recipe”): the card checks by itself whether there is text on the image. Without text (e.g. a cake photo) it simply becomes the recipe photo. With text on it, you get asked: **“📖 Read recipe”** or **“🍽️ Photo of the dish”**. Read recipe works like this: photograph one or more cookbook pages – name, ingredients and steps are suggested, the photos are added to the recipe. Also: 🩺 health light (also as sensor `sensor.einkaufsliste_gesundheit`), 🐞 error log, 🧲 merge products. **Two-column recipe cards** (e.g. from TikTok) are read column by column: title first, then left and right separately; “storage”, “tip” & co. stay out of the ingredients, a **Thermomix block** only when you say yes (from 2.76.28). **🤖 AI reads the photo:** with “AI cooking” on (and privacy off) the card asks whether the AI should read the photo – more accurate, also for handwriting. Your AI provider in Home Assistant needs an `ai_task` entity that understands images; the photo is then sent to that provider. The AI also fills servings and duration when they are empty. **Privacy:** the whole photo goes to your AI provider (only on request; it is kept briefly in the media folder of Home Assistant and deleted afterwards); with “Privacy on” nothing is sent. If it fails, the card reads it itself. |
+| 📸 **Text from photo** | Photograph a shopping note or receipt; the card reads the text right on the device (handwriting only with luck – text can be corrected first). Headings like “Aldi:” on the note assign items to that store; with a receipt you can tap the right amount if there are several. **📷 Photo – one button for everything** (recipe editor, top right at “Inputs”, and “Suggest a recipe”): the card checks by itself whether there is text on the image. Without text (e.g. a cake photo) it simply becomes the recipe photo. With text on it, you get asked: **“📖 Read recipe”** or **“🍽️ Photo of the dish”**. Read recipe works like this: photograph one or more cookbook pages – name, ingredients and steps are suggested, the photos are added to the recipe. Also: 🩺 health light (also as sensor `sensor.einkaufsliste_eigene_version_gesundheit`), 🐞 error log, 🧲 merge products. **Two-column recipe cards** (e.g. from TikTok) are read column by column: title first, then left and right separately; “storage”, “tip” & co. stay out of the ingredients, a **Thermomix block** only when you say yes (from 2.76.28). **🤖 AI reads the photo:** with “AI cooking” on (and privacy off) the card asks whether the AI should read the photo – more accurate, also for handwriting. Your AI provider in Home Assistant needs an `ai_task` entity that understands images; the photo is then sent to that provider. The AI also fills servings and duration when they are empty. **Privacy:** the whole photo goes to your AI provider (only on request; it is kept briefly in the media folder of Home Assistant and deleted afterwards); with “Privacy on” nothing is sent. If it fails, the card reads it itself. |
 | 🌍 **German & English** | The card speaks the language of Home Assistant. |
 
 Empty input fields show an example (for the quantity one that fits the product, e.g. “2 L”), and the guides come in light and dark (like the card). Plus lots of small things: photos per product, nicknames for finding (“Kleenex” finds tissues, nothing is rewritten), learned typos, store brands when scanning, duplicate finder, history, backup, a mascot 🛒😊 and more.
@@ -71,13 +71,13 @@ Empty input fields show an example (for the quantity one that fits the product, 
 
 ## 📦 Installation
 
-1. Open **HACS** (from Home Assistant 2026.11: **Settings → Marketplace**) and search for **Einkaufsliste**. Or simply tap “Open in HACS” above.
+1. In **HACS**, open **⋮ → Custom repositories** and add `https://github.com/mazel304/einkaufsliste_own` as an **Integration**. Then search for **Einkaufsliste eigene Version** and download it.
 2. **Download**, then **restart Home Assistant**.
-3. **Settings → Devices & services → Add integration → Einkaufsliste** → Submit, done. 🎉 (Cleanup day and time are set later in the card: ⚙️ → Cleanup.)
+3. **Settings → Devices & services → Add integration → Einkaufsliste eigene Version** → Submit, done. 🎉 (Cleanup day and time are set later in the card: ⚙️ → Cleanup.)
 4. Dashboard → **Edit → Add card → Einkaufsliste**.
 
 ```yaml
-type: custom:einkaufsliste-card
+type: custom:einkaufsliste-own-card
 ```
 
 > 🙌 No need to add a resource by hand – the integration does it.
@@ -85,12 +85,12 @@ type: custom:einkaufsliste-card
 
 <details><summary>Plan B: Einkaufsliste doesn't show up yet? (as a custom repository)</summary>
 
-In HACS open **⋮ → Custom repositories** at the top right, add `https://github.com/misterm2310/einkaufslisten-card`, type **Integration**, **Add**. Then continue with step 1.
+The public repository is described in step 1. HACS needs it to be public.
 </details>
 
 <details><summary>Without HACS (manually)</summary>
 
-Copy `custom_components/einkaufsliste` to `/config/custom_components/einkaufsliste` and restart Home Assistant.
+Copy `custom_components/einkaufsliste_own` to `/config/custom_components/einkaufsliste_own` and restart Home Assistant.
 </details>
 
 ---
@@ -160,7 +160,7 @@ The **complete card** as its own app on your home screen – with recipes, cook 
 3. Log in with your own Home Assistant user.
 4. Browser menu → **“Add to Home screen”**.
 
-> ⚠️ **Don't save the dashboard as a shortcut** – open this address and then choose “Add to Home screen”. It's right when the address ends in **`/einkaufsliste/app/`**. Otherwise you land on the Home Assistant start page, and without a connection it only says “No connection”. If ⚙️ → Offline app shows no address (no external https address or Nabu Casa set in HA): type your own external address and add `/einkaufsliste/app/`, e.g. `https://my-home.example/einkaufsliste/app/`.
+> ⚠️ **Don't save the dashboard as a shortcut** – open this address and then choose “Add to Home screen”. It's right when the address ends in **`/einkaufsliste_own/app/`**. Otherwise you land on the Home Assistant start page, and without a connection it only says “No connection”. If ⚙️ → Offline app shows no address (no external https address or Nabu Casa set in HA): type your own external address and add `/einkaufsliste_own/app/`, e.g. `https://my-home.example/einkaufsliste_own/app/`.
 
 **↩️ Back button:** goes back step by step inside the app (closes windows, one level up in the settings, ends shop mode). Only on the plain list does the app close. This also applies to the **HA card on the dashboard**: Back closes one window after the other before the page is left.
 
@@ -174,7 +174,7 @@ The **complete card** as its own app on your home screen – with recipes, cook 
 
 **🔑 Logging in:** the app has its own small login window (username, password and – if enabled – the two-factor code). It uses the same official Home Assistant login as the normal login page: same users, same rights, same lockout after wrong attempts. If you use a special login (e.g. “trusted networks”), tap **“Log in with the Home Assistant page”** at the bottom.
 
-**🔌 Behind a reverse proxy (Caddy, nginx …):** from outside the app only needs these three areas: `/einkaufsliste/*`, `/auth/*` and `/api/*` (strictly, for `/api/` the live connection `/api/websocket` is enough, plus `/api/einkaufsliste/pdf/*` for the PDF in the HA app). To be honest: with `/auth/` and `/api/websocket` reachable, the normal Home Assistant login is reachable from outside. Whoever logs in can do everything their user may do – not just the shopping list. Best use a separate user **without admin rights** with a strong password and keep `ip_ban_enabled` on.
+**🔌 Behind a reverse proxy (Caddy, nginx …):** from outside the app only needs these three areas: `/einkaufsliste_own/*`, `/auth/*` and `/api/*` (strictly, for `/api/` the live connection `/api/websocket` is enough, plus `/api/einkaufsliste_own/pdf/*` for the PDF in the HA app). To be honest: with `/auth/` and `/api/websocket` reachable, the normal Home Assistant login is reachable from outside. Whoever logs in can do everything their user may do – not just the shopping list. Best use a separate user **without admin rights** with a strong password and keep `ip_ban_enabled` on.
 
 Good to know: it needs an **https** address (e.g. Nabu Casa). If two people change the same thing at once, the last change wins. iPhones sometimes clear a web app's offline storage after weeks without use – just open it once with a connection.
 
@@ -193,7 +193,7 @@ The settings are a **list with groups** – **📋 My list · 🎛️ Extras · 
 | 🏪 **Stores** | A list, one store per row. Drag the **⠿** = order of the tabs (on a PC also tap ⠿ and press ↑ ↓). Tap = name, color, icon, 📍 zones (several, e.g. for several branches), 🔨 **Don't show under “All”** (e.g. DIY store: its items only appear in its own tab and don't make the daily list longer; together with “Clean-up → exclude stores” they stay open until the trip is worth it), 🏷️ store brands and 🗺️ **category order** (default: same everywhere – or its own, the way you walk through the store). Without an icon of its own the list uses the zone's icon (if it has one), otherwise 🛒. |
 | 🗂️ **Categories** · 👥 **People** | Like stores: first the list (sort: drag the ⠿, add new ones below), then tap one = rename, colour, icon (just type “dog”, no “mdi:”), delete. The fields sit one below the other. |
 | 👁️ **List view** (under 👁️ View) | At the very top **🏷️ Labels** (text under the icons, just for you; otherwise ⚙️ → View → Labels applies), then **font size**, **📂 Categories at start** (all open / all closed / as last time) and tick or untick: quantity, notes, for whom, who added/checked it, date, 🧹 day, store, recipe, photo, ⭐, ▥, offers, 💶 offer price next to 🏷️ (off by default), “was out”, ❌ “Wasn't there” button, ⇄ button, ✨ and category colour; plus **✔️ Done**: hide the section at the bottom completely or let it start folded (also in the offline app; each device remembers open/closed). In ⚙️ the **default for everyone**. Also: **font size** (Smaller / Standard / Larger) and **hiding** the input fields (What do I need, stores, categories, icon bar) and the store bar on top – for a calm list on a tablet. Everyone sets their **own view** at the very bottom with **“👁️ View”** (next to “📖 Guide”) – no gear or PIN (applies to your HA user on all devices). |
-| 👨‍🍳 **Recipes** | Two tabs: **Recipes** (new, edit, delete) and **Recipe groups** (a list like the categories: tap a group = change name, colour, icon). The instructions have **one line per step** (with a photo); steps can be **moved** by dragging the **⠿** (or with ↑ ↓) – the photos move along. Above it the box **📅 Meal plan**: a switch “Reset planned recipes automatically” and the weekday (03:30, default Monday). Then all “📅 This week” recipes go back to “nothing”; 💭 wishes stay. Applies to everyone. · **👥 Number of people in cooking view:** change it under the ingredients (🥕) with − and +, the amounts are recalculated (start: the number last chosen when putting the recipe on the list). · **👨‍🍳 Cooking view:** first asks “For how many people?”, shows the steps on the left and the ingredients (recalculated) on the right, long texts scroll by themselves (swiping stops them), remembers step and number of people after a reload. **📺 Cook mode display:** its own card that shows in large type on a second screen (e.g. a Fire TV) what is being cooked (see below). **⏲️ Cooking timer:** keeps running in Home Assistant even if you switch apps; at the top of the cooking view **⏱️** opens the **timer window** (time from the step text as a default, quick choices, own name optional, list of all timers); event `einkaufsliste_timer_fertig` and sensor `sensor.einkaufsliste_kochtimer` for your own automations (e.g. an Alexa announcement). Everyone sees the timer chips; **only the person who started the timer gets the beep, vibration and message.** **⏰ Timer alert on the phone** (⚙️ → Extras → Timer alert, admins only, off by default): switch on the devices – when a timer is done, Home Assistant sends an alert itself, even when no card is open, without any automation of your own. Every device has a row with an icon and a switch that saves right away. With “📱 Only to whoever started the timer” it only goes to that person's phone (via their person in Home Assistant and its app device), no selection needed; the device list disappears. No phone (e.g. started on a Fire TV) = no alert. |
+| 👨‍🍳 **Recipes** | Two tabs: **Recipes** (new, edit, delete) and **Recipe groups** (a list like the categories: tap a group = change name, colour, icon). The instructions have **one line per step** (with a photo); steps can be **moved** by dragging the **⠿** (or with ↑ ↓) – the photos move along. Above it the box **📅 Meal plan**: a switch “Reset planned recipes automatically” and the weekday (03:30, default Monday). Then all “📅 This week” recipes go back to “nothing”; 💭 wishes stay. Applies to everyone. · **👥 Number of people in cooking view:** change it under the ingredients (🥕) with − and +, the amounts are recalculated (start: the number last chosen when putting the recipe on the list). · **👨‍🍳 Cooking view:** first asks “For how many people?”, shows the steps on the left and the ingredients (recalculated) on the right, long texts scroll by themselves (swiping stops them), remembers step and number of people after a reload. **📺 Cook mode display:** its own card that shows in large type on a second screen (e.g. a Fire TV) what is being cooked (see below). **⏲️ Cooking timer:** keeps running in Home Assistant even if you switch apps; at the top of the cooking view **⏱️** opens the **timer window** (time from the step text as a default, quick choices, own name optional, list of all timers); event `einkaufsliste_own_timer_fertig` and sensor `sensor.einkaufsliste_eigene_version_kochtimer` for your own automations (e.g. an Alexa announcement). Everyone sees the timer chips; **only the person who started the timer gets the beep, vibration and message.** **⏰ Timer alert on the phone** (⚙️ → Extras → Timer alert, admins only, off by default): switch on the devices – when a timer is done, Home Assistant sends an alert itself, even when no card is open, without any automation of your own. Every device has a row with an icon and a switch that saves right away. With “📱 Only to whoever started the timer” it only goes to that person's phone (via their person in Home Assistant and its app device), no selection needed; the device list disappears. No phone (e.g. started on a Fire TV) = no alert. |
 | 📦 **Products/catalog** | Everything the list knows: rename, category, default store, nicknames, photos, barcodes, learned typos, delete completely. The list first shows 80 products, **➕ 10 more** and **Show all** bring the rest (also for “Delete shopping list products”). Plus “Newly scanned” to check, 🔽 filters (no category, no photo, per store …) and **➕** (new product) and **▥** (by barcode: scan, confirm the name). The filter **🗓️ Not bought for 3 months** (last checked off, otherwise last added; nothing that is on the list or in a recipe) shows products to tidy up – delete them one by one or **all at once**. On a PC: click selects, ↑↓ browses, double-click/Enter edits – the same in **shopping list**, **recipes** and **deleted** (space checks off, Esc goes back, the ⚙️ PIN confirms with Enter). · **▥ Add barcode** (in the product: type the number – Enter confirms – or scan it; afterwards the list looks it up in the database) · **🔎 Search photo** (product without a barcode: search a photo by name at Open Food Facts, up to 4 to choose from) · **🗄️ Reload data** (product with a barcode: shows name, note, Nutri-Score and allergens from the database next to your data; you tick name, note and/or photo individually) · **✏️ Own note** (the only note field you type yourself, also works for recipe ingredients and recipe items on the list, stays with the product, is never overwritten by the database; the 📝 note now comes only from the barcode; old, self-typed notes are shown as ✏️ automatically; in the catalogue the barcode note follows the name, otherwise the ✏️ one) · **🔄 Fetch everything again** (cloud icon at “All products”: you choose photo (preselected), name and/or note, then it goes through all products with a barcode one by one; your own photos and ✏️ Own note stay; short pauses, retries on errors, all barcodes are tried; at the end a report per product: adjusted, already the same, database knows nothing/unreachable, no photo) · **🔎 Search** finds by name, notes, nicknames, barcode number, category, store and learned typos · **🏷️ Nicknames** can also be entered when editing an item (long-press → Edit, several separated by commas) |
 | 💾🩺 **Data & Health** | **📊 Statistics** (tabs Items, Stores, People, Months – see below) · **🩺 Repair notices:** if Grocy rejects the API key, Grocy cannot be reached or Marktguru or the recall warning deliver nothing right now, this also shows in Home Assistant under *Settings → System → Repairs* (disappears by itself once it works again) · **All good?** (finds broken entries; for each finding 🔧 Fix, ✏️ Change it myself and – where needed – a choice, or tick and repair everything at once) · **Import & backup** (lists from other apps – once or 🔁 automatically – in **collapsible boxes**, backup as .zip; file import and backup for admins) · **History** (who did what and when, “📈 Often not available”, hide with ✖) · **Cleanup** (on/off, day, time, minimum age) · **📊 Resources** (how much space data and photos take, plus the 📊 load display) |
 | 🎛️📱 **Extras, App & info** | **🏷️ Offers** (Extras, see below) · **🎫 Guest link** (App & info, admins only, see below) · **Offline app** (your address with a copy button) · **Mascot** 🛒😊 (the switch applies to everyone; yawns in the morning 6–9, sleeps in the evening from 9 pm, wears the pumpkin from 2 weeks before to 1 week after Halloween) · **📍 Automatic shop mode** (the switch applies to all devices, also in the offline app; the location stays with each person: it only switches on when *your* phone enters the zone) · **💳 Loyalty cards** (the switch applies to everyone; scan (QR, **Aztec** or barcode), type or **photograph** Payback & co., “for everyone” or “only me”, shown big, also in shop mode; the format comes automatically from the scanner; a photo is stored only on your Home Assistant and does not help with “rolling codes” that keep changing) · **🧾 Purchase log** (the switch applies to everyone, see below) · **💶 Price history** (the switch applies to everyone, off by default, see below) · **Protection** (4–8 digit PIN for the gear; forgot it? Devices & services → Einkaufsliste → Configure → “Reset PIN”, admins only – honestly: protection against accidental changes, not a safe – details in “🔐 Honestly, about security” below). While the gear is unlocked, a 🔓 shows in the bar at the very top next to the version number – tap it to lock right away; in the last minute before the next PIN prompt it blinks red. The bar also shows a **greeting by time of day** with your first name (“☀️ Good morning, Marco”); if it is too long for the space it scrolls as a ticker; switch it off for yourself under 👁️ View · **Light / dark** (under 👁️ View, offline app only: automatic, light or dark) · **🛡️ Privacy** (what stays at home, what goes to the internet; admins switch “Privacy on” for all devices) · **🏷️ Labels** (short text under the icons, switch in ⚙️ → View, applies to everyone; even without the switch, **pressing and holding** an icon briefly shows its name) |
@@ -214,7 +214,7 @@ On cleanup day everything that has been open for at least 7 days (adjustable) ge
 
 **🧽 Delete list (admins only):** under ⚙️ → Cleanup pick a store (or “All stores”), then **“Delete done items”** (only what is checked off) or **“Empty list”** (open and done – good on Sunday for the new week). A question with the number comes first. The **catalogue stays**: products still show up as suggestions while typing, photos, barcodes, notes and favourites stay. Cannot be undone.
 
-**📊 Load display:** ⚙️ → “Resources” shows “📊 Load” at the bottom with changes per minute, packets sent and the size of one packet (also in the attributes of `sensor.einkaufsliste_gesundheit`).
+**📊 Load display:** ⚙️ → “Resources” shows “📊 Load” at the bottom with changes per minute, packets sent and the size of one packet (also in the attributes of `sensor.einkaufsliste_eigene_version_gesundheit`).
 
 **⚡ Less load:** many quick changes (e.g. ticking off several items in a row) are now bundled into **one** packet to cards and apps (at most every 0.3 seconds) instead of resending the whole list on every change. For load problems there is a diagnosis: the health sensor shows `aenderungen_gesamt`, `aenderungen_pro_minute`, `pakete_an_karten_gesamt` and `laufzeit_minuten` in its attributes. If `aenderungen_pro_minute` stays high, something keeps changing – please report it as an issue.
 
@@ -222,7 +222,7 @@ On cleanup day everything that has been open for at least 7 days (adjustable) ge
 
 **💣 Factory reset (admins only):** At the very bottom of ⚙️ → Cleanup, **“Factory reset – delete everything”** puts really everything back like a fresh install: list, catalogue, photos, stores, categories, people, recipes, loyalty cards, Grocy/to-do connections and all switches. Only the PIN stays. Two safety questions, **cannot be undone**.
 
-**❓ Starting fresh after removing the integration:** Home Assistant does **not delete data** when you remove an integration – that is why everything (also products imported from Grocy) is still there after “remove, restart, reinstall”. Two ways: (1) use the **Factory reset** button before removing, or (2) after removing, delete the file `.storage/einkaufsliste.data` and the folder `einkaufsliste_fotos` in your config folder (stop or restart Home Assistant around it).
+**❓ Starting fresh after removing the integration:** Home Assistant does **not delete data** when you remove an integration – that is why everything (also products imported from Grocy) is still there after “remove, restart, reinstall”. Two ways: (1) use the **Factory reset** button before removing, or (2) after removing, delete the file `.storage/einkaufsliste_own.data` and the folder `einkaufsliste_own_fotos` in your config folder (stop or restart Home Assistant around it).
 
 **🧹 Delete everything (admins only):** under ⚙️ → Cleanup, **“Delete catalogue & list completely”** deletes the shopping list and the whole catalogue with all photos, barcodes, nicknames, own notes, favourites and learned typos. Two safety questions, **cannot be undone** – make a backup first. Stores, categories, people, recipes, loyalty cards and settings stay.
 
@@ -284,13 +284,13 @@ For this the API key is kept on the server (never on phones, never in backups). 
 
 <details><summary><b>⏲️ Timer ticker (own card)</b></summary>
 
-The integration brings a second, small card: **`custom:einkaufsliste-timer-ticker`**. It shows the running cooking timers as an endless ticker (“+++ ⏲️ Lasagne: 12 min left · done 7:42 pm +++ …” – the minutes count down quietly), for example on a kitchen dashboard, with a coloured frame (teal) and a chef hat on each side. When a timer is finished it says “⏰ … DONE!”, the frame and chef hats turn red and pulse – until the timer is dismissed in the app (otherwise it disappears by itself after 1 hour). Without a timer the card is invisible. The card editor offers: sensor (default `sensor.einkaufsliste_kochtimer`), “Hide when no timer”, speed, language and “Dismiss finished timers by tapping” (off by default) and “🍟 Also show the air fryer (Airfryer Control)” (on by default).
+The integration brings a second, small card: **`custom:einkaufsliste-own-timer-ticker`**. It shows the running cooking timers as an endless ticker (“+++ ⏲️ Lasagne: 12 min left · done 7:42 pm +++ …” – the minutes count down quietly), for example on a kitchen dashboard, with a coloured frame (teal) and a chef hat on each side. When a timer is finished it says “⏰ … DONE!”, the frame and chef hats turn red and pulse – until the timer is dismissed in the app (otherwise it disappears by itself after 1 hour). Without a timer the card is invisible. The card editor offers: sensor (default `sensor.einkaufsliste_eigene_version_kochtimer`), “Hide when no timer”, speed, language and “Dismiss finished timers by tapping” (off by default) and “🍟 Also show the air fryer (Airfryer Control)” (on by default).
 
 **🍟 With air fryer:** if the [Airfryer Control](https://github.com/misterm2310/airfryer-control) integration is installed, the air fryer zones are added **after the cooking timers** – otherwise everything stays as above. Texts: “🍟 Air fryer Zone 1 (Fries): 12 min left · done 18:05”, “🍟 Air fryer Zone 1 (Fries): start at 18:12 → done at 18:30” (🕒 “Done at” set in Airfryer Control; at start time an orange “⏰ … START NOW – done at 18:30”), “😴 … program dropped – send again” (the fryer threw away a program nobody started), “… preheating”, “… cooking”, “… waiting for start”, “… waiting for sync start”, “… DONE!” (red like a finished timer), “↕️ Air fryer Zone 1 (fries): SHAKE NOW!” and “⏰ Air fryer Zone 2: Forgot to press start? (waiting 7 min)”. The content (“fries”) is shown in brackets when it is entered in Airfryer Control. On shake and forgotten start the **frame blinks orange** with ↕️ arrows instead of chef hats (red = done wins). The ticker **follows the clock**: when the text changes it does not jump back to the start – nice on a Fire TV.
 
 ```yaml
-type: custom:einkaufsliste-timer-ticker
-entity: sensor.einkaufsliste_kochtimer
+type: custom:einkaufsliste-own-timer-ticker
+entity: sensor.einkaufsliste_eigene_version_kochtimer
 airfryer: true   # false = cooking timers only, even with Airfryer Control installed
 ```
 
@@ -298,17 +298,17 @@ airfryer: true   # false = cooking timers only, even with Airfryer Control insta
 
 <details><summary><b>📺 Cook mode display (own card, e.g. a TV in the kitchen)</b></summary>
 
-The third card of the integration: **`custom:einkaufsliste-kochmodus`**. You cook as usual on your phone or tablet (Recipes → 🔥 Cook), and a second screen (e.g. a Fire TV in the kitchen) shows it in large type: **recipe name, step X of Y with a progress bar, the step text, “Next: …”, the ingredients for your number of people, the orange oven &amp; co. info, the note from last time, the 📷 photo for the step (if there is one, it scrolls along with the text) and the running cooking timers** (“8 min left · done 6:30 pm” – the minutes count down quietly). When you swipe to the next step on the phone, the display follows. When you close cook mode it says “Nothing is cooking right now” (or the card disappears if “Hide when nothing is cooking” is on). If the phone is just left lying around, the display switches off by itself after 6 hours without a new step. With several recipes at once it shows the one that is in front on the phone.
+The third card of the integration: **`custom:einkaufsliste-own-kochmodus`**. You cook as usual on your phone or tablet (Recipes → 🔥 Cook), and a second screen (e.g. a Fire TV in the kitchen) shows it in large type: **recipe name, step X of Y with a progress bar, the step text, “Next: …”, the ingredients for your number of people, the orange oven &amp; co. info, the note from last time, the 📷 photo for the step (if there is one, it scrolls along with the text) and the running cooking timers** (“8 min left · done 6:30 pm” – the minutes count down quietly). When you swipe to the next step on the phone, the display follows. When you close cook mode it says “Nothing is cooking right now” (or the card disappears if “Hide when nothing is cooking” is on). If the phone is just left lying around, the display switches off by itself after 6 hours without a new step. With several recipes at once it shows the one that is in front on the phone.
 
-The card has no buttons, only redraws when something changes, and the scrolling of long texts is a simple CSS animation – good for weak devices like the Fire TV. Card editor: sensor (default `sensor.einkaufsliste_kochmodus`), timer sensor, hide, show ingredients / next step / cooking timers / step photo, font size, “Fit to the screen” (on by default: the card reaches down to the bottom edge of the screen, for long steps the font gets a little smaller, to 75 % at most; long words are hyphenated), “Margin all around” (0–80 pixels, default 0 – make it bigger if the TV cuts something off at the edges), “Long texts scroll by themselves” (on by default: if it still does not fit, step and ingredients scroll slowly down and back up, like on the phone – no scrolling needed on the TV) and language.
+The card has no buttons, only redraws when something changes, and the scrolling of long texts is a simple CSS animation – good for weak devices like the Fire TV. Card editor: sensor (default `sensor.einkaufsliste_eigene_version_kochmodus`), timer sensor, hide, show ingredients / next step / cooking timers / step photo, font size, “Fit to the screen” (on by default: the card reaches down to the bottom edge of the screen, for long steps the font gets a little smaller, to 75 % at most; long words are hyphenated), “Margin all around” (0–80 pixels, default 0 – make it bigger if the TV cuts something off at the edges), “Long texts scroll by themselves” (on by default: if it still does not fit, step and ingredients scroll slowly down and back up, like on the phone – no scrolling needed on the TV) and language.
 
 ```yaml
-type: custom:einkaufsliste-kochmodus
+type: custom:einkaufsliste-own-kochmodus
 font_size: 34
 margin: 20   # optional: margin against cut-off edges on a TV
 ```
 
-It comes with the sensor **`sensor.einkaufsliste_kochmodus`**: state = name of the recipe being cooked, otherwise `aus` (off). Attributes: `schritt` (step), `schritte` (steps), `text`, `naechster` (next), `personen` (people), `rezept_id`, `zutaten` (ingredients), `erledigt` (numbers of the ingredients already crossed off), `geraete` (oven &amp; co.), `notiz` (note), `foto_schluessel` (step photo), `von` (by), `seit` (since). Use it for an automation such as “turn on the kitchen Fire TV as soon as someone is cooking” (trigger: state is no longer `aus`). Nothing is stored, and the other cards receive no extra data because of it.
+It comes with the sensor **`sensor.einkaufsliste_eigene_version_kochmodus`**: state = name of the recipe being cooked, otherwise `aus` (off). Attributes: `schritt` (step), `schritte` (steps), `text`, `naechster` (next), `personen` (people), `rezept_id`, `zutaten` (ingredients), `erledigt` (numbers of the ingredients already crossed off), `geraete` (oven &amp; co.), `notiz` (note), `foto_schluessel` (step photo), `von` (by), `seit` (since). Use it for an automation such as “turn on the kitchen Fire TV as soon as someone is cooking” (trigger: state is no longer `aus`). Nothing is stored, and the other cards receive no extra data because of it.
 
 </details>
 
@@ -320,7 +320,7 @@ It comes with the sensor **`sensor.einkaufsliste_kochmodus`**: state = name of t
 
 <details><summary><b>🗣️ Siri / Shortcuts (iPhone)</b></summary>
 
-In the Shortcuts app create a new shortcut, choose the Home Assistant app’s **“Call service”** action, service `einkaufsliste.add_item`, data `name: Milk` (set the name to “Ask each time”). Named “Shopping”, “Hey Siri, Shopping” is enough. To tick off use `einkaufsliste.check_item`. *Not tested on an iPhone; action names can differ slightly depending on the app version.*
+In the Shortcuts app create a new shortcut, choose the Home Assistant app’s **“Call service”** action, service `einkaufsliste_own.add_item`, data `name: Milk` (set the name to “Ask each time”). Named “Shopping”, “Hey Siri, Shopping” is enough. To tick off use `einkaufsliste_own.check_item`. *Not tested on an iPhone; action names can differ slightly depending on the app version.*
 
 </details>
 
@@ -340,7 +340,7 @@ In **⚙️ → App & info → Guest link** or below the list under **📤 Print
 
 **What the guest cannot do:** add, delete or change anything, no settings, recipes, people, photos, loyalty cards – and no Home Assistant. The guest page talks to one single address of the integration only.
 
-**Security:** the key sits behind the `#` in the link – browsers never send this part, so it ends up in no server or proxy log. Key and PIN are stored only as a hash. After **5 wrong PINs** there is a 15-minute pause, after **25** the link is locked. Wrong attempts count like a wrong Home Assistant login (with IP ban switched on the address gets banned). **🔒 Lock now** or a **new link** makes the old one invalid at once; after expiry it is gone by itself. On the go the guest needs your **external address** (e.g. Nabu Casa). Behind a reverse proxy the known rules `/einkaufsliste/*` and `/api/einkaufsliste/*` are enough.
+**Security:** the key sits behind the `#` in the link – browsers never send this part, so it ends up in no server or proxy log. Key and PIN are stored only as a hash. After **5 wrong PINs** there is a 15-minute pause, after **25** the link is locked. Wrong attempts count like a wrong Home Assistant login (with IP ban switched on the address gets banned). **🔒 Lock now** or a **new link** makes the old one invalid at once; after expiry it is gone by itself. On the go the guest needs your **external address** (e.g. Nabu Casa). Behind a reverse proxy the known rules `/einkaufsliste_own/*` and `/api/einkaufsliste_own/*` are enough.
 
 </details>
 
@@ -376,13 +376,13 @@ Turn it on in **⚙️ → Extras → Offers** (admins only): postal code, only 
 
 🌍 **Store in the neighbouring country (border region Germany/Austria):** if you also shop on the other side of the border (e.g. live in Vorarlberg, shop at Kaufland in Lindau), set **🌍 Country** to `DE` or `AT` and enter the **📍 address** with postcode on the store or branch. The list then **also** searches marktguru.de or marktguru.at for this store – with the postcode from the address. This only applies to stores whose country differs from the Home Assistant country; all others stay with your postcode. The status line in ⚙️ → Offers then shows “🌍 Also across the border: Kaufland (DE 88131)”. This second search costs one more request per item, so it only runs when such a store exists.
 
-📬 **Other countries or your own sources:** with the action `einkaufsliste.angebote_melden` your own automation sends offers to the list (see 🤖 For automations).
+📬 **Other countries or your own sources:** with the action `einkaufsliste_own.angebote_melden` your own automation sends offers to the list (see 🤖 For automations).
 
 </details>
 
 <details><summary><b>⚠️ Recall warning</b></summary>
 
-Turn it on in **⚙️ → Extras → Recall warning** (admins only). Every 6 hours the list fetches the **official warnings** from [lebensmittelwarnung.de](https://www.lebensmittelwarnung.de/) (German federal and state authorities) and compares them with everything you **checked off in the last 30 days**. If something matches, you get a **Home Assistant notification** (“⚠️ Einkaufsliste: Rückruf prüfen”) with a link to the warning, the match is listed in ⚙️ (dismiss it with ✔), and the event `einkaufsliste_rueckruf` (with `title`, `link`, `date`, `products`, `brand`) is there for your own automations, e.g. a phone message. Each warning is reported only once. In the list the item gets a **red ❗** to the left of the offer icon (tap it to open the warning). A match **disappears on its own** when your purchase is more than 30 days ago or the warning is older than 60 days. **🏷️ Brand check:** if the item has a note (e.g. “Milsani”), the list checks whether exactly this brand is in the warning: then it says “⚠️ Your brand is in the warning” (`brand: match`), otherwise “maybe a different brand” (`brand: other`, the ❗ turns orange). Without a note `brand` stays empty. **What's covered:** lebensmittelwarnung.de reports not only food but also **cosmetics, toys, dishes and clothing**. There is sadly no open source for **pet food**, so that is missing.
+Turn it on in **⚙️ → Extras → Recall warning** (admins only). Every 6 hours the list fetches the **official warnings** from [lebensmittelwarnung.de](https://www.lebensmittelwarnung.de/) (German federal and state authorities) and compares them with everything you **checked off in the last 30 days**. If something matches, you get a **Home Assistant notification** (“⚠️ Einkaufsliste: Rückruf prüfen”) with a link to the warning, the match is listed in ⚙️ (dismiss it with ✔), and the event `einkaufsliste_own_rueckruf` (with `title`, `link`, `date`, `products`, `brand`) is there for your own automations, e.g. a phone message. Each warning is reported only once. In the list the item gets a **red ❗** to the left of the offer icon (tap it to open the warning). A match **disappears on its own** when your purchase is more than 30 days ago or the warning is older than 60 days. **🏷️ Brand check:** if the item has a note (e.g. “Milsani”), the list checks whether exactly this brand is in the warning: then it says “⚠️ Your brand is in the warning” (`brand: match`), otherwise “maybe a different brand” (`brand: other`, the ❗ turns orange). Without a note `brand` stays empty. **What's covered:** lebensmittelwarnung.de reports not only food but also **cosmetics, toys, dishes and clothing**. There is sadly no open source for **pet food**, so that is missing.
 
 ⚠️ **To be honest:** matching is by **name** only – “Kaffee” matches every coffee warning. That's why it says “please check”: whether your pack is really affected (brand, batch, best-before date) is in the link. Only the feed is fetched (like opening the web page) – no items, no names, no postcode; the comparison happens in your Home Assistant. The notification for a match is visible to all Home Assistant users. With 🔒 Privacy nothing is fetched. The warnings are German only. It is **off** by default.
 
@@ -433,29 +433,29 @@ Everything works in the visual editor. For YAML fans:
 
 | Entity | What it shows |
 |---|---|
-| `sensor.einkaufsliste_offene_artikel` | all open items (attributes per store, items, checked, next cleanup) |
-| `sensor.einkaufsliste_<store>` | one sensor **per store**: open items there, attribute `artikel` (text) and `angebote` (only items with a current offer: `artikel`, `preis`, `ab`, `bis`, `haendler`, `waehrung`, for reported offers with a link also `link` – handy for your own scripts) |
-| `binary_sensor.einkaufsliste_etwas_zu_kaufen` (English HA: `…_something_to_buy`) | on as soon as anything is open |
-| `binary_sensor.einkaufsliste_<store>_offen` | **per store**: on while it is open according to its opening hours (with branches: as soon as one is open; public holidays count too – depending on the store’s “🎌 Holidays” setting). Without opening hours it is “unknown”. Attributes `offen_bis` (open until), `oeffnet` (opens, e.g. “Montag 08:00”), `feiertag` (holiday), with branches `filialen`. Recalculated every minute – e.g. “remind me when Aldi closes in 30 minutes” |
-| `sensor.einkaufsliste_zuletzt_eingetragen` (English HA: `…_last_added`) | last added item with `von` (who), `wann` (when), `geschaeft` (store) |
-| `sensor.einkaufsliste_zuletzt_gekauft` (English HA: `…_last_bought`) | last checked-off item with `von`, `wann`, `geschaeft`, `menge` (tidy-up does not count as a purchase) |
-| `sensor.einkaufsliste_rezepte` (English HA: `…_recipes`) | 👨‍🍳 **all recipes** from the chef's hat: state = number, attribute `rezepte` (all names A–Z) and `diese_woche` (only the ones marked 📅 this week), plus `gruppen` = recipe group per name, e.g. `{"Fanta Kuchen": "kuchen"}` (only recipes with a group; group ids like `fisch`, `fleisch`, `kuchen` or your own). Recipe suggestions still waiting for an OK do not count. Ideal for filling an `input_select` (e.g. a dinner choice) via an automation with `input_select.set_options` |
+| `sensor.einkaufsliste_eigene_version_offene_artikel` | all open items (attributes per store, items, checked, next cleanup) |
+| `sensor.einkaufsliste_eigene_version_<store>` | one sensor **per store**: open items there, attribute `artikel` (text) and `angebote` (only items with a current offer: `artikel`, `preis`, `ab`, `bis`, `haendler`, `waehrung`, for reported offers with a link also `link` – handy for your own scripts) |
+| `binary_sensor.einkaufsliste_eigene_version_etwas_zu_kaufen` (English HA: `…_something_to_buy`) | on as soon as anything is open |
+| `binary_sensor.einkaufsliste_eigene_version_<store>_offen` | **per store**: on while it is open according to its opening hours (with branches: as soon as one is open; public holidays count too – depending on the store’s “🎌 Holidays” setting). Without opening hours it is “unknown”. Attributes `offen_bis` (open until), `oeffnet` (opens, e.g. “Montag 08:00”), `feiertag` (holiday), with branches `filialen`. Recalculated every minute – e.g. “remind me when Aldi closes in 30 minutes” |
+| `sensor.einkaufsliste_eigene_version_zuletzt_eingetragen` (English HA: `…_last_added`) | last added item with `von` (who), `wann` (when), `geschaeft` (store) |
+| `sensor.einkaufsliste_eigene_version_zuletzt_gekauft` (English HA: `…_last_bought`) | last checked-off item with `von`, `wann`, `geschaeft`, `menge` (tidy-up does not count as a purchase) |
+| `sensor.einkaufsliste_eigene_version_rezepte` (English HA: `…_recipes`) | 👨‍🍳 **all recipes** from the chef's hat: state = number, attribute `rezepte` (all names A–Z) and `diese_woche` (only the ones marked 📅 this week), plus `gruppen` = recipe group per name, e.g. `{"Fanta Kuchen": "kuchen"}` (only recipes with a group; group ids like `fisch`, `fleisch`, `kuchen` or your own). Recipe suggestions still waiting for an OK do not count. Ideal for filling an `input_select` (e.g. a dinner choice) via an automation with `input_select.set_options` |
 
 | Action | What happens |
 |---|---|
-| `einkaufsliste.add_item` | puts an item on the list (`name`, optional `store`, `category`, `quantity`, `note`, `for_whom`, `added_by`, `not_in` = list of stores for “🚫 Not at …”, only for Anywhere items); with `create_missing: true` a missing store/category is created (otherwise an error – typo protection) |
-| `einkaufsliste.get_items` | 📋 reads the list, changes nothing (`status`: `open` · `checked` · `history`, optional `store`). Response: `count` and `items` with name, store, category, quantity, note, for whom, when added/checked; with `history` also `count` (how often bought) and `last_bought` |
-| `einkaufsliste.update_item` | ✏️ changes an item (`name`, optional `store` to find it), only the given fields: `quantity`, `note`, `for_whom`, `category`, `new_name`, `new_store` (empty text = clear). It keeps its place in the list |
-| `einkaufsliste.add_store` | 🏪 creates a store (`name`, optional `icon`, `color`) – if the name already exists, nothing happens (response `created: false`) |
-| `einkaufsliste.add_category` | 🗂️ creates a category (`name`, optional `icon`, `color`) – if the name already exists, nothing happens |
-| `einkaufsliste.add_recipe` | puts all ingredients of a recipe on the list (`name`) |
-| `einkaufsliste.create_recipe` | 🍳 creates a **new recipe** in the chef's hat (from 2.76.33-beta.5): `name`, `ingredients` (one per line, e.g. “200 g flour”, or comma separated), `steps`, `servings`, `group` (group name, e.g. “Fish”), `image` (image link) – or simply `url` = recipe link, then everything is read from the page (your own fields win). Response: `recipe_id`, `name`, `ingredients` (count), `photo`. If the name already exists, you get an error |
-| `einkaufsliste.check_item` | checks an item off (`name`, optional `store`) |
-| `einkaufsliste.remove_item` | deletes an item (`name`, optional `store`; with `all: true` every item with that name instead of only the first) |
-| `einkaufsliste.cleanup` | cleans up now; `force: true` checks off everything |
-| `einkaufsliste.angebote_melden` | 📬 send your own offers to the list (e.g. Switzerland, see below) |
+| `einkaufsliste_own.add_item` | puts an item on the list (`name`, optional `store`, `category`, `quantity`, `note`, `for_whom`, `added_by`, `not_in` = list of stores for “🚫 Not at …”, only for Anywhere items); with `create_missing: true` a missing store/category is created (otherwise an error – typo protection) |
+| `einkaufsliste_own.get_items` | 📋 reads the list, changes nothing (`status`: `open` · `checked` · `history`, optional `store`). Response: `count` and `items` with name, store, category, quantity, note, for whom, when added/checked; with `history` also `count` (how often bought) and `last_bought` |
+| `einkaufsliste_own.update_item` | ✏️ changes an item (`name`, optional `store` to find it), only the given fields: `quantity`, `note`, `for_whom`, `category`, `new_name`, `new_store` (empty text = clear). It keeps its place in the list |
+| `einkaufsliste_own.add_store` | 🏪 creates a store (`name`, optional `icon`, `color`) – if the name already exists, nothing happens (response `created: false`) |
+| `einkaufsliste_own.add_category` | 🗂️ creates a category (`name`, optional `icon`, `color`) – if the name already exists, nothing happens |
+| `einkaufsliste_own.add_recipe` | puts all ingredients of a recipe on the list (`name`) |
+| `einkaufsliste_own.create_recipe` | 🍳 creates a **new recipe** in the chef's hat (from 2.76.33-beta.5): `name`, `ingredients` (one per line, e.g. “200 g flour”, or comma separated), `steps`, `servings`, `group` (group name, e.g. “Fish”), `image` (image link) – or simply `url` = recipe link, then everything is read from the page (your own fields win). Response: `recipe_id`, `name`, `ingredients` (count), `photo`. If the name already exists, you get an error |
+| `einkaufsliste_own.check_item` | checks an item off (`name`, optional `store`) |
+| `einkaufsliste_own.remove_item` | deletes an item (`name`, optional `store`; with `all: true` every item with that name instead of only the first) |
+| `einkaufsliste_own.cleanup` | cleans up now; `force: true` checks off everything |
+| `einkaufsliste_own.angebote_melden` | 📬 send your own offers to the list (e.g. Switzerland, see below) |
 
-Events: `einkaufsliste_item_added`, `einkaufsliste_item_bought` (when an item is checked off – one event per item, with `name`, `quantity`, `note`, `for_whom`, `store`, `category`, `recipe`, `added_by`, `bought_by`; ideal for your own automation that writes the item into an inventory; with 🧺 **Partly bought** `quantity` holds the amount bought), `einkaufsliste_cleanup`, `einkaufsliste_rueckruf` (⚠️ recall warning matches a purchase: `title`, `link`, `date`, `products`, `brand`).
+Events: `einkaufsliste_own_item_added`, `einkaufsliste_own_item_bought` (when an item is checked off – one event per item, with `name`, `quantity`, `note`, `for_whom`, `store`, `category`, `recipe`, `added_by`, `bought_by`; ideal for your own automation that writes the item into an inventory; with 🧺 **Partly bought** `quantity` holds the amount bought), `einkaufsliste_own_cleanup`, `einkaufsliste_own_rueckruf` (⚠️ recall warning matches a purchase: `title`, `link`, `date`, `products`, `brand`).
 
 ```yaml
 # Example: message when you arrive at Aldi and something is on the list there
@@ -466,18 +466,18 @@ triggers:
     event: enter
 conditions:
   - condition: numeric_state
-    entity_id: sensor.einkaufsliste_aldi
+    entity_id: sensor.einkaufsliste_eigene_version_aldi
     above: 0
 actions:
   - action: notify.mobile_app_annas_phone
     data:
-      message: "🛒 There are {{ states('sensor.einkaufsliste_aldi') }} things on the list at Aldi"
+      message: "🛒 There are {{ states('sensor.einkaufsliste_eigene_version_aldi') }} things on the list at Aldi"
 ```
 
 ```yaml
 # Example: Assist / AI asks “What is on the Aldi list?” – get_items only reads, changes nothing
 actions:
-  - action: einkaufsliste.get_items
+  - action: einkaufsliste_own.get_items
     data:
       status: open      # open = still to buy · checked = checked off · history = bought before (with count)
       store: Aldi
@@ -490,7 +490,7 @@ actions:
 ```yaml
 # Example: create a new recipe from an automation or a voice assistant
 actions:
-  - action: einkaufsliste.create_recipe
+  - action: einkaufsliste_own.create_recipe
     data:
       name: Oven salmon
       ingredients: |
@@ -507,9 +507,9 @@ actions:
 
 <details><summary><b>📬 Report your own offers (e.g. for Switzerland)</b></summary>
 
-🇨🇭 **SwissGroceries** by rudiratlos fetches Swiss deals (e.g. Denner, Coop, Migros) and reports them via `einkaufsliste.angebote_melden`: [github.com/rudiratlos/swissgroceries-appdaemon](https://github.com/rudiratlos/swissgroceries-appdaemon). The extension is not mine – please ask questions there.
+🇨🇭 **SwissGroceries** by rudiratlos fetches Swiss deals (e.g. Denner, Coop, Migros) and reports them via `einkaufsliste_own.angebote_melden`: [github.com/rudiratlos/swissgroceries-appdaemon](https://github.com/rudiratlos/swissgroceries-appdaemon). The extension is not mine – please ask questions there.
 
-The 🏷️ offers from Marktguru only exist for Germany and Austria. If you have **your own source** (AppDaemon script, REST sensor, scraper …), it sends its hits to the list with the action **`einkaufsliste.angebote_melden`**. The card then shows them just like the Marktguru offers: **🏷️** at the matching item, price, regular price struck through, “valid until” and **🛒 Buy here**. At the bottom of the list it says “📬 Reported by your own automation”.
+The 🏷️ offers from Marktguru only exist for Germany and Austria. If you have **your own source** (AppDaemon script, REST sensor, scraper …), it sends its hits to the list with the action **`einkaufsliste_own.angebote_melden`**. The card then shows them just like the Marktguru offers: **🏷️** at the matching item, price, regular price struck through, “valid until” and **🛒 Buy here**. At the bottom of the list it says “📬 Reported by your own automation”.
 
 - **Per offer:** `name` (required – the item on your list; quantity and note may be included, e.g. “1 bag apples · Pink Lady” matches “apples”), `price` (required), optional `store`, `title` (product name in the offer), `regular_price`, `valid_from`, `valid_until`, `description`, `currency` (e.g. `CHF`, without = €), `country` (country of the offer, e.g. `CH`), `url` (link to the product page, `https://` only – the offer window then shows **🔗 To the offer**, and after “🛒 Buy here” a small 🔗 stays at the item).
 - **`source`** (e.g. `denner`): each source has its own offers. Default **`replace: true`** = the new report replaces the old one of this source. Empty list = clear the source. `replace: false` = add.
@@ -524,7 +524,7 @@ triggers:
   - trigger: state
     entity_id: sensor.denner_treffer
 actions:
-  - action: einkaufsliste.angebote_melden
+  - action: einkaufsliste_own.angebote_melden
     continue_on_error: true
     data:
       source: denner
@@ -543,7 +543,7 @@ actions:
 From **AppDaemon** it works directly, with as many hits as you like at once:
 
 ```python
-self.call_service("einkaufsliste/angebote_melden", source="denner", country="CH", offers=[
+self.call_service("einkaufsliste_own/angebote_melden", source="denner", country="CH", offers=[
     {"name": "Äpfel", "store": "Denner", "title": "Pink Lady 1 kg", "price": 2.95,
      "regular_price": 3.95, "valid_until": "2026-11-07", "currency": "CHF",
      "url": "https://www.example.com/aepfel"},
@@ -557,12 +557,12 @@ self.call_service("einkaufsliste/angebote_melden", source="denner", country="CH"
 The cooking timer (in cooking view at each step) keeps running in Home Assistant even if the app is closed. For a simple phone alert you no longer need an automation: ⚙️ → Extras → **⏰ Timer alert**. You can see it like this:
 
 - **By itself:** the shopping list card shows a chip with the remaining time on top for every running timer.
-- **To pass on:** the sensor `sensor.einkaufsliste_kochtimer` shows the time of the next timer. If none is running but a finished one has not been dismissed yet, it shows that one's time (for up to 1 hour), so a dashboard line “DONE” can stay. It is only empty when there is no timer at all. How many are really running is in the attribute `laufend`. **Only the person who started a timer gets the beep, vibration and message in the card**; everyone sees the chips.
+- **To pass on:** the sensor `sensor.einkaufsliste_eigene_version_kochtimer` shows the time of the next timer. If none is running but a finished one has not been dismissed yet, it shows that one's time (for up to 1 hour), so a dashboard line “DONE” can stay. It is only empty when there is no timer at all. How many are really running is in the attribute `laufend`. **Only the person who started a timer gets the beep, vibration and message in the card**; everyone sees the chips.
 - **As a tile** (the next timer, HA writes “in 25 minutes”):
 
 ```yaml
 type: tile
-entity: sensor.einkaufsliste_kochtimer
+entity: sensor.einkaufsliste_eigene_version_kochtimer
 name: Cooking timer
 ```
 
@@ -572,21 +572,21 @@ name: Cooking timer
 type: markdown
 title: ⏲️ Cooking timer
 content: >-
-  {% for x in state_attr('sensor.einkaufsliste_kochtimer', 'timer') or [] %}
+  {% for x in state_attr('sensor.einkaufsliste_eigene_version_kochtimer', 'timer') or [] %}
   - {{ '⏰ **' ~ x.name ~ '** – done!' if x.fertig else '⏲️ **' ~ x.name ~ '** – ' ~ (((as_datetime(x.ende) - now()).total_seconds() // 60) | int) ~ ' min left' }}
   {% else %}
   No timer running 😴
   {% endfor %}
 ```
 
-- **Announcement or message when a timer is done:** the event `einkaufsliste_timer_fertig` comes with `label`, `recipe`, `step` and `by`. Example with a phone message (for Alexa or a speaker use your own service instead of `notify.notify`, e.g. from Alexa Media Player):
+- **Announcement or message when a timer is done:** the event `einkaufsliste_own_timer_fertig` comes with `label`, `recipe`, `step` and `by`. Example with a phone message (for Alexa or a speaker use your own service instead of `notify.notify`, e.g. from Alexa Media Player):
 
 ```yaml
 alias: Cooking timer – message
 description: Sends a message when a cooking timer of the shopping list is done.
 triggers:
   - trigger: event
-    event_type: einkaufsliste_timer_fertig
+    event_type: einkaufsliste_own_timer_fertig
 actions:
   - action: notify.notify
     continue_on_error: true
@@ -605,13 +605,13 @@ The sensor also has the fields `naechster` (e.g. “Lasagna – Schritt 2”), `
 
 ## ❓ FAQ
 
-**Where is the data stored?** Locally in Home Assistant (`/config/.storage/einkaufsliste.data`, photos in `/config/einkaufsliste_fotos`). No cloud. Your HA backups include it; ⚙️ → Data → Import & backup gives you an extra .zip.
+**Where is the data stored?** Locally in Home Assistant (`/config/.storage/einkaufsliste_own.data`, photos in `/config/einkaufsliste_own_fotos`). No cloud. Your HA backups include it; ⚙️ → Data → Import & backup gives you an extra .zip.
 
 **The card says “Integration not set up”.** Then step 3 of the installation is missing.
 
 **Why are my categories German?** The integration was set up while Home Assistant was in German. Just rename them in ⚙️ → Categories – the guessing works by keywords in the category name (e.g. “Dairy”, “Frozen”, “Drinks”).
 
-**Can I add store brands or category words for my country?** Yes, without programming: both live in their own files under `custom_components/einkaufsliste/data/` – `eigenmarken.json` (country as set in HA → chain → brands; unknown country = all combined) and `kategorien.json` (keywords in the category name + products per language, e.g. `de`, `en`, `nl`). Add yours and send a pull request 🙏
+**Can I add store brands or category words for my country?** Yes, without programming: both live in their own files under `custom_components/einkaufsliste_own/data/` – `eigenmarken.json` (country as set in HA → chain → brands; unknown country = all combined) and `kategorien.json` (keywords in the category name + products per language, e.g. `de`, `en`, `nl`). Add yours and send a pull request 🙏
 
 **When do new versions come out?** Official versions always on **Sundays**. On the other days there are only **test versions (beta)**. You see them in HACS (from Home Assistant 2026.11: Marketplace) by choosing ⋮ → “Redownload” on the shopping list and switching on **“Show beta versions”**. A beta can still have rough edges; the version is shown under ⚙️ → Credits.
 
@@ -621,7 +621,7 @@ The sensor also has the fields `naechster` (e.g. “Lasagna – Schritt 2”), `
 
 ## 💙 Do you like the shopping list?
 
-⭐ **Like the card? Give us a star:** on [GitHub](https://github.com/misterm2310/einkaufslisten-card), tap “⭐ Star” at the top right (free GitHub account needed) – that shows me how many people like the shopping list and helps others find it. The button is also under ⚙️ → Credits.
+⭐ **Like the card? Give us a star:** on [GitHub](https://github.com/mazel304/einkaufsliste_own), tap “⭐ Star” at the top right (free GitHub account needed) – that shows me how many people like the shopping list and helps others find it. The button is also under ⚙️ → Credits.
 
 📊 **Download counter:** the “Downloads” badge at the top counts how often the ready-made ZIP file of the releases (betas and official versions together) was downloaded. Only GitHub counts this, nothing about you is sent. Under 🙏 Credits the same number appears as “about N downloads (as of last release)” – it is written into the ZIP at release time, the card asks nothing on the internet for it.
 
@@ -633,8 +633,8 @@ It is and stays **free**. If you like, you can send me a small donation via PayP
 
 ## 💡 Ideas, wishes and bugs
 
-- **An idea or a wish?** Post it in the [Discussions](https://github.com/misterm2310/einkaufslisten-card/discussions) (category **Ideas**). Anyone can agree with 👍 and join in. **Polls** run there too.
-- **Something not working?** Open an [issue](https://github.com/misterm2310/einkaufslisten-card/issues). Helpful: your version (under ⚙️ → Credits), what you did and what happened. The **🐞 Error log** (⚙️ → Health) often has the answer already; it can be copied with one tap.
+- **An idea or a wish?** Post it in the [Discussions](https://github.com/mazel304/einkaufsliste_own/discussions) (category **Ideas**). Anyone can agree with 👍 and join in. **Polls** run there too.
+- **Something not working?** Open an [issue](https://github.com/mazel304/einkaufsliste_own/issues). Helpful: your version (under ⚙️ → Credits), what you did and what happened. The **🐞 Error log** (⚙️ → Health) often has the answer already; it can be copied with one tap.
 
 ---
 
@@ -642,7 +642,7 @@ It is and stays **free**. If you like, you can send me a small donation via PayP
 
 <details><summary>Add store brands & dictionary, tests – <i>expand</i></summary>
 
-**Adding store brands and the category dictionary – without programming:** both live in their own files under `custom_components/einkaufsliste/data/`:
+**Adding store brands and the category dictionary – without programming:** both live in their own files under `custom_components/einkaufsliste_own/data/`:
 - `eigenmarken.json` – by country (`DE`, `AT`, `CH` …, as set in HA under Settings → System → General) → chain → brands. Unknown country = all combined.
 - `kategorien.json` – per category the keywords in the category name (`match`) and the products per language (`words`: `de`, `en`, `nl`, `fr` … are welcome).
 

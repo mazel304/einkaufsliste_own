@@ -5,7 +5,7 @@ body{font-family:Roboto,Arial,sans-serif;margin:0;padding:16px;background:#f4f5f
 ha-card{display:block;background:var(--card-background-color);border-radius:12px}
 </style></head><body>
 <!-- 🧪 Prüfstand für die Karte: Home Assistant wird nur vorgetäuscht (ha-icon, ha-card, hass). Läuft mit tests/ui/ui.test.mjs -->
-<div class="wrap"><einkaufsliste-card id="c1"></einkaufsliste-card></div>
+<div class="wrap"><einkaufsliste-own-card id="c1"></einkaufsliste-own-card></div>
 <script>
 customElements.define("ha-icon", class extends HTMLElement { // zeigt nur, WELCHES Symbol gemeint ist
   static get observedAttributes() { return ["icon"]; }
@@ -14,7 +14,7 @@ customElements.define("ha-icon", class extends HTMLElement { // zeigt nur, WELCH
 customElements.define("ha-card", class extends HTMLElement {});
 </script>
 <script type="module">
-import "/custom_components/einkaufsliste/www/einkaufsliste-card.js";
+import "/custom_components/einkaufsliste_own/www/einkaufsliste-own-card.js";
 const now = Date.now(), D = 86400000, iso = (ms) => new Date(ms).toISOString();
 let n = 0; const id = () => "id" + (n++);
 const stores = [["Netto", "#f5c400"], ["Aldi", "#1f8fd6"]].map(([name, color]) => ({ id: id(), name, color, icon: "mdi:cart" }));

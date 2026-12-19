@@ -43,12 +43,12 @@ async def test_price_history(hass: HomeAssistant, setup) -> None:  # noqa: F811
 
 async def test_price_via_websocket(hass: HomeAssistant, setup, hass_ws_client) -> None:  # noqa: F811
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/prices/enable", "on": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/prices/enable", "on": True})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/price/add", "name": "Brot", "note": None, "store_id": None, "amount": "2,50", "at": "2026-12-09T10:00:00Z"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/price/add", "name": "Brot", "note": None, "store_id": None, "amount": "2,50", "at": "2026-12-09T10:00:00Z"})
     msg = await client.receive_json()
     assert msg["success"] and msg["result"]["key"] == "brot"
-    await client.send_json({"id": 3, "type": "einkaufsliste/price/remove", "key": "brot", "price_id": msg["result"]["id"]})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/price/remove", "key": "brot", "price_id": msg["result"]["id"]})
     assert (await client.receive_json())["success"]
 
 
@@ -64,7 +64,7 @@ async def test_view_cats(hass: HomeAssistant, setup) -> None:  # noqa: F811
 
 async def test_view_font_standard_bleibt(hass: HomeAssistant, setup) -> None:  # noqa: F811
     """🔠 #53: „Standard“ (m) wird gemerkt – „Meine Ansicht: Standard“ überstimmt „Für alle: größer“."""
-    from custom_components.einkaufsliste.manager import _clean_view
+    from custom_components.einkaufsliste_own.manager import _clean_view
     assert _clean_view({"font": "m"}) == {"font": "m"}
     assert _clean_view({"font": "xxl"}) == {}
     m = mgr(hass)

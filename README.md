@@ -1,14 +1,14 @@
 <img src="docs/icon.png" width="96" align="right" alt="Icon">
 
-# 🛒 Einkaufsliste für Home Assistant
+# 🛒 Einkaufsliste eigene Version für Home Assistant
 
 🇬🇧 **English?** → [README in English](README.en.md)
 
 **Die Familien-Einkaufsliste direkt im Dashboard.** Mehrere Geschäfte, Kategorien, Rezepte und Live-Sync auf allen Handys. Hinter jedem Artikel steht, wer ihn eingetragen hat. Gekauftes wird abgehakt und bleibt als „schon mal gekauft“ stehen – beim nächsten Mal ist es mit einem Tipp wieder drauf.
 
-Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=misterm2310&repository=einkaufslisten-card&category=integration) [![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=einkaufsliste) [![Downloads](https://img.shields.io/github/downloads/misterm2310/einkaufslisten-card/total?label=Downloads)](https://github.com/misterm2310/einkaufslisten-card/releases)
+Diese eigenständige Version basiert auf der [offiziellen Einkaufsliste](https://github.com/misterm2310/einkaufslisten-card), verwendet aber die eigene Home-Assistant-Domain `einkaufsliste_own` und einen getrennten Datenspeicher. [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mazel304&repository=einkaufsliste_own&category=integration) [![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=einkaufsliste_own) [![Downloads](https://img.shields.io/github/downloads/mazel304/einkaufsliste_own/total?label=Downloads)](https://github.com/mazel304/einkaufsliste_own/releases)
 
-> ✅ **Offiziell in HACS** (seit 04.11.2026): einfach in HACS nach **Einkaufsliste** suchen, kein eigenes Repository mehr nötig. 🎉
+> Diese Kopie ist eine separate Integration. Installiere sie zusätzlich über ihr eigenes öffentliches GitHub-Repository; ihre Daten werden nicht mit der offiziellen Integration geteilt.
 
 ![Vorschau – Einkaufsliste hell und dunkel](docs/screenshot.png)
 
@@ -56,7 +56,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 | ⭐ **Rezept-Sterne** | Jeder vergibt eigene 1–5 Sterne pro Rezept, angezeigt wird der Durchschnitt (z. B. ★★★★☆ 4,3). Der ⭐-Knopf neben der Suche sortiert nach **Familienliebling**. |
 | 📊 **Statistik** | ⚙️ → Daten → Statistik: meistgekaufte Artikel, Einkäufe je Geschäft (mit 🧾 Protokoll in €), Person und Monat. |
 | 🎫 **Gast-Link** | Ein Link mit PIN für Nachbarn oder Babysitter, ohne HA-Konto: nur die offene Liste sehen und abhaken, höchstens 24 Stunden. |
-| 📸 **Text aus Foto** | Einkaufszettel oder Kassenbon fotografieren, die Karte liest den Text direkt auf dem Gerät (Handschrift klappt nur mit Glück – Text vorher korrigierbar). Überschriften wie „Aldi:“ im Zettel ordnen Artikel dem Geschäft zu, beim Bon kannst du bei mehreren Beträgen den richtigen antippen. **📷 Foto – ein Knopf für alles** (im Rezept-Editor oben rechts bei „Eingaben“ und bei „Rezept vorschlagen“): Die Karte schaut selbst, ob Text auf dem Bild steht. Ohne Text (z. B. ein Kuchenfoto) wird es gleich das Rezept-Foto. Steht Text drauf, fragst du nach: **„📖 Rezept lesen“** oder **„🍽️ Foto vom Gericht“**. Rezept lesen geht so: eine oder mehrere Kochbuch-Seiten abfotografieren – Name, Zutaten und Schritte werden vorgeschlagen, die Fotos kommen ans Rezept. Dazu: 🩺 Gesundheits-Ampel (auch als Sensor `sensor.einkaufsliste_gesundheit`), 🐞 Fehler-Protokoll, 🧲 Produkte zusammenführen. **Zweispaltige Rezeptkarten** (z. B. aus TikTok) liest die Karte spaltenweise: erst Titel, dann links und rechts getrennt; „Aufbewahrung“, „Tipp“ & Co. kommen nicht in die Zutaten, ein **Thermomix-Block** nur auf Nachfrage (ab 2.76.28). **🤖 KI liest das Foto:** Ist „KI-Kochen“ an (und der Datenschutz aus), fragt die Karte, ob die KI das Foto lesen soll – genauer, auch bei Handschrift. Dafür braucht dein KI-Anbieter in Home Assistant eine „KI-Aufgabe“ (`ai_task`), die Bilder versteht; das Foto geht dann an diesen Anbieter. Die KI füllt auch Portionen und Dauer, wenn sie leer sind. **Datenschutz:** Dabei geht das ganze Foto an deinen KI-Anbieter (nur auf deinen Wunsch; es liegt kurz im Medien-Ordner von Home Assistant und wird danach gelöscht); bei „Datenschutz an“ geht nichts raus. Klappt es nicht, liest die Karte selbst. |
+| 📸 **Text aus Foto** | Einkaufszettel oder Kassenbon fotografieren, die Karte liest den Text direkt auf dem Gerät (Handschrift klappt nur mit Glück – Text vorher korrigierbar). Überschriften wie „Aldi:“ im Zettel ordnen Artikel dem Geschäft zu, beim Bon kannst du bei mehreren Beträgen den richtigen antippen. **📷 Foto – ein Knopf für alles** (im Rezept-Editor oben rechts bei „Eingaben“ und bei „Rezept vorschlagen“): Die Karte schaut selbst, ob Text auf dem Bild steht. Ohne Text (z. B. ein Kuchenfoto) wird es gleich das Rezept-Foto. Steht Text drauf, fragst du nach: **„📖 Rezept lesen“** oder **„🍽️ Foto vom Gericht“**. Rezept lesen geht so: eine oder mehrere Kochbuch-Seiten abfotografieren – Name, Zutaten und Schritte werden vorgeschlagen, die Fotos kommen ans Rezept. Dazu: 🩺 Gesundheits-Ampel (auch als Sensor `sensor.einkaufsliste_eigene_version_gesundheit`), 🐞 Fehler-Protokoll, 🧲 Produkte zusammenführen. **Zweispaltige Rezeptkarten** (z. B. aus TikTok) liest die Karte spaltenweise: erst Titel, dann links und rechts getrennt; „Aufbewahrung“, „Tipp“ & Co. kommen nicht in die Zutaten, ein **Thermomix-Block** nur auf Nachfrage (ab 2.76.28). **🤖 KI liest das Foto:** Ist „KI-Kochen“ an (und der Datenschutz aus), fragt die Karte, ob die KI das Foto lesen soll – genauer, auch bei Handschrift. Dafür braucht dein KI-Anbieter in Home Assistant eine „KI-Aufgabe“ (`ai_task`), die Bilder versteht; das Foto geht dann an diesen Anbieter. Die KI füllt auch Portionen und Dauer, wenn sie leer sind. **Datenschutz:** Dabei geht das ganze Foto an deinen KI-Anbieter (nur auf deinen Wunsch; es liegt kurz im Medien-Ordner von Home Assistant und wird danach gelöscht); bei „Datenschutz an“ geht nichts raus. Klappt es nicht, liest die Karte selbst. |
 | 🌍 **Deutsch & Englisch** | Die Karte spricht die Sprache von Home Assistant. |
 
 Leere Eingabefelder zeigen ein Beispiel (bei der Menge passend zum Produkt, z. B. „2 L“), und die Anleitungen gibt es in Hell und Dunkel (wie die Karte). Dazu viele Kleinigkeiten: Fotos pro Produkt, Spitznamen zum Finden („Tempos“ findet Taschentücher, umgeschrieben wird nichts), gelernte Tippfehler, Eigenmarken beim Scannen, Doppelt-Finder, Verlauf, Sicherung, Maskottchen 🛒😊 und mehr.
@@ -69,13 +69,13 @@ Leere Eingabefelder zeigen ein Beispiel (bei der Menge passend zum Produkt, z. B
 
 ## 📦 Installation
 
-1. **HACS** öffnen (ab Home Assistant 2026.11: **Einstellungen → Marketplace**) und nach **Einkaufsliste** suchen. Oder oben einfach auf „In HACS öffnen“ tippen.
+1. **HACS** öffnen und unter **⋮ → Benutzerdefinierte Repositories** `https://github.com/mazel304/einkaufsliste_own` als Typ **Integration** hinzufügen. Danach in HACS **Einkaufsliste eigene Version** suchen und herunterladen.
 2. **Herunterladen**, danach **Home Assistant neu starten**.
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Einkaufsliste** → Absenden, fertig. 🎉 (Aufräum-Tag und Uhrzeit stellst du später in der Karte ein: ⚙️ → Aufräumen.)
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Einkaufsliste eigene Version** → Absenden, fertig. 🎉 (Aufräum-Tag und Uhrzeit stellst du später in der Karte ein: ⚙️ → Aufräumen.)
 4. Dashboard → **Bearbeiten → Karte hinzufügen → Einkaufsliste**.
 
 ```yaml
-type: custom:einkaufsliste-card
+type: custom:einkaufsliste-own-card
 ```
 
 > 🙌 Eine Ressource musst du **nicht** von Hand eintragen, das macht die Integration selbst.
@@ -83,12 +83,12 @@ type: custom:einkaufsliste-card
 
 <details><summary>Plan B: Taucht die Einkaufsliste bei dir noch nicht auf? (als benutzerdefiniertes Repository)</summary>
 
-In HACS oben rechts **⋮ → Benutzerdefinierte Repositories** öffnen, `https://github.com/misterm2310/einkaufslisten-card` eintragen, Typ **Integration**, **Hinzufügen**. Danach weiter mit Schritt 1.
+Das eigene Repository ist oben in Schritt 1 beschrieben. Es muss öffentlich sein, damit HACS es lesen kann.
 </details>
 
 <details><summary>Ohne HACS (von Hand)</summary>
 
-Den Ordner `custom_components/einkaufsliste` nach `/config/custom_components/einkaufsliste` kopieren und Home Assistant neu starten.
+Den Ordner `custom_components/einkaufsliste_own` nach `/config/custom_components/einkaufsliste_own` kopieren und Home Assistant neu starten.
 </details>
 
 ---
@@ -158,7 +158,7 @@ Die **komplette Karte** als eigene App auf dem Startbildschirm – mit Rezepten,
 3. Mit dem eigenen Home-Assistant-Benutzer anmelden.
 4. Browser-Menü → **„Zum Startbildschirm hinzufügen“**.
 
-> ⚠️ **Nicht das Dashboard als Verknüpfung speichern**, sondern diese Adresse öffnen und dann „Zum Startbildschirm hinzufügen“. Richtig ist es, wenn die Adresse auf **`/einkaufsliste/app/`** endet. Sonst landest du auf der Home-Assistant-Startseite, und ohne Netz steht da nur „Keine Verbindung“. Steht bei ⚙️ → Offline-App keine Adresse (keine externe https-Adresse bzw. kein Nabu Casa in HA hinterlegt): deine eigene externe Adresse eintippen und `/einkaufsliste/app/` anhängen, z. B. `https://mein-zuhause.de/einkaufsliste/app/`.
+> ⚠️ **Nicht das Dashboard als Verknüpfung speichern**, sondern diese Adresse öffnen und dann „Zum Startbildschirm hinzufügen“. Richtig ist es, wenn die Adresse auf **`/einkaufsliste_own/app/`** endet. Sonst landest du auf der Home-Assistant-Startseite, und ohne Netz steht da nur „Keine Verbindung“. Steht bei ⚙️ → Offline-App keine Adresse (keine externe https-Adresse bzw. kein Nabu Casa in HA hinterlegt): deine eigene externe Adresse eintippen und `/einkaufsliste_own/app/` anhängen, z. B. `https://mein-zuhause.de/einkaufsliste_own/app/`.
 
 **↩️ Zurück-Taste:** geht in der App Schritt für Schritt zurück (Fenster zu, Einstellungen eine Stufe hoch, Laden-Modus aus). Erst auf der normalen Liste geht die App zu. Das gilt auch in der **HA-Karte im Dashboard**: Zurück schließt ein Fenster nach dem anderen, bevor die Seite verlassen wird.
 
@@ -172,7 +172,7 @@ Die **komplette Karte** als eigene App auf dem Startbildschirm – mit Rezepten,
 
 **🔑 Anmelden:** Die App hat ein eigenes kleines Anmeldefenster (Benutzername, Passwort und – falls eingeschaltet – der 2-Faktor-Code). Es benutzt dieselbe offizielle Anmeldung von Home Assistant wie die normale Anmeldeseite: dieselben Benutzer, dieselben Rechte, dieselbe Sperre nach falschen Versuchen. Wer eine besondere Anmeldung nutzt (z. B. „vertrauenswürdige Netzwerke“), tippt unten auf **„Mit der Home-Assistant-Seite anmelden“**.
 
-**🔌 Hinter einem Reverse Proxy (Caddy, nginx …):** Die App braucht von außen nur diese drei Bereiche: `/einkaufsliste/*`, `/auth/*` und `/api/*` (genau genommen reicht bei `/api/` die Live-Verbindung `/api/websocket`, plus `/api/einkaufsliste/pdf/*` für die PDF in der HA-App). Ehrlich gesagt: Mit `/auth/` und `/api/websocket` ist die normale Home-Assistant-Anmeldung von außen erreichbar. Wer sich anmeldet, darf alles, was sein Benutzer darf – nicht nur die Einkaufsliste. Am besten einen eigenen Benutzer **ohne Admin-Rechte** mit starkem Passwort nehmen und `ip_ban_enabled` anlassen.
+**🔌 Hinter einem Reverse Proxy (Caddy, nginx …):** Die App braucht von außen nur diese drei Bereiche: `/einkaufsliste_own/*`, `/auth/*` und `/api/*` (genau genommen reicht bei `/api/` die Live-Verbindung `/api/websocket`, plus `/api/einkaufsliste_own/pdf/*` für die PDF in der HA-App). Ehrlich gesagt: Mit `/auth/` und `/api/websocket` ist die normale Home-Assistant-Anmeldung von außen erreichbar. Wer sich anmeldet, darf alles, was sein Benutzer darf – nicht nur die Einkaufsliste. Am besten einen eigenen Benutzer **ohne Admin-Rechte** mit starkem Passwort nehmen und `ip_ban_enabled` anlassen.
 
 Gut zu wissen: Es braucht eine **https**-Adresse (z. B. Nabu Casa). Ändern zwei Leute gleichzeitig dasselbe, gewinnt die letzte Änderung. iPhones löschen den Offline-Speicher manchmal, wenn die App wochenlang nicht geöffnet wurde – dann einmal mit Netz öffnen.
 
@@ -191,7 +191,7 @@ Die Einstellungen sind eine **Liste mit Gruppen** – **📋 Meine Liste · 🎛
 | 🏪 **Geschäfte** | Eine Liste, ein Geschäft pro Zeile. Am **⠿** ziehen = Reihenfolge der Reiter (am PC auch ⠿ antippen und ↑ ↓ drücken). Antippen = Name, Farbe, Icon, 📍 Zonen (mehrere, z. B. für mehrere Filialen), 🔨 **Nicht unter „Alle“ zeigen** (z. B. Baumarkt: die Sachen stehen nur im eigenen Reiter und machen die tägliche Liste nicht länger; zusammen mit „Aufräumen → Geschäfte ausnehmen“ bleiben sie offen, bis sich die Fahrt lohnt), 🏷️ Eigenmarken und 🗺️ **Kategorien-Folge** (Standard: wie überall – oder eigene, so wie du durch den Laden läufst). Ohne eigenes Icon nimmt die Liste das Icon der Zone (falls sie eins hat), sonst 🛒. |
 | 🗂️ **Kategorien** · 👥 **Personen** | Wie bei den Geschäften: erst die Liste (sortieren: am ⠿ ziehen, neu anlegen unten), dann antippen = umbenennen, Farbe, Icon (einfach „hund“ tippen, ohne „mdi:“), löschen. Die Felder stehen untereinander. |
 | 👁️ **Listenansicht** (unter 👁️ Ansicht) | Ganz oben **🏷️ Beschriftungen** (Text unter den Icons, nur für dich; sonst gilt ⚙️ → Ansicht → Beschriftungen), dann **Schriftgröße**, **📂 Kategorien beim Start** (alle offen / alle zu / wie zuletzt) und Häkchen setzen oder wegnehmen: Menge, Notizen, Für wen, wer eingetragen/abgehakt hat, Datum, 🧹-Tag, Geschäft, Rezept, Foto, ⭐, ▥, Angebote, 💶 Angebotspreis neben 🏷️ (Standard aus), „war aus“, ❌ „War nicht da“-Knopf, ⇄-Knopf, ✨ und Kategorie-Farbe; dazu **✔️ Erledigt**: den Bereich unten ganz ausblenden oder eingeklappt starten (auch in der Offline-App; auf-/zuklappen merkt sich jedes Gerät). Hier in ⚙️ der **Standard für alle**. Neu: **Schriftgröße** (Kleiner / Standard / Größer) und **Ausblenden** der Eingabefelder (Was brauch ich, Geschäfte, Kategorien, Icon-Leiste) sowie der Geschäfte-Leiste oben – für ruhige Listen am Tablet. Seine **eigene Ansicht** stellt jeder ganz unten mit **„👁️ Ansicht“** (neben „📖 Anleitung“) ein – ohne Zahnrad und PIN (gilt für deinen HA-Benutzer auf allen Geräten). |
-| 👨‍🍳 **Rezepte** | Zwei Reiter: **Rezepte** (neu, bearbeiten, löschen) und **Rezept-Gruppen** (Liste wie bei den Kategorien: Gruppe antippen = Name, Farbe, Icon ändern). Die Zubereitung hat **eine Zeile pro Schritt** (mit Foto); die Schritte lassen sich am **⠿** ziehen (oder mit ↑ ↓) **verschieben** – die Fotos wandern mit. Darüber der Kasten **📅 Wochenplan**: Schalter „Eingeplante Rezepte automatisch zurücksetzen“ und der Wochentag (03:30 Uhr, Standard Montag). Dann gehen alle „📅 Diese Woche“-Rezepte zurück auf „nichts“, 💭 Wünsche bleiben stehen. Gilt für alle. · **👥 Personenzahl in der Kochansicht:** bei den Zutaten (🥕) mit − und + umstellen, die Mengen werden mitgerechnet (Start: die zuletzt beim „Auf die Liste“ gewählte Zahl). · **👨‍🍳 Kochansicht:** fragt vorher „Für wie viele Personen?“, zeigt links die Schritte und rechts die Zutaten (umgerechnet), lange Texte laufen von selbst (Wischen hält sie an), merkt sich Schritt und Personenzahl nach dem Neuladen. **📺 Kochmodus-Anzeige:** eigene Karte, die groß auf einem zweiten Bildschirm (z. B. Fire TV) mitzeigt, was gerade gekocht wird (siehe unten). **⏲️ Kochtimer:** läuft in Home Assistant weiter, auch wenn du die App wechselst; oben in der Kochansicht öffnet **⏱️** das **Timer-Fenster** (Zeit aus dem Schritt-Text als Vorgabe, Schnellwahl, eigener Name optional, Liste aller Timer); Ereignis `einkaufsliste_timer_fertig` und Sensor `sensor.einkaufsliste_kochtimer` für eigene Automationen (z. B. Alexa-Ansage). Die Timer-Chips sehen alle; **Piepen, Vibration und Meldung bekommt nur, wer den Timer gestartet hat.** **⏰ Timer-Meldung aufs Handy** (⚙️ → Extras → Timer-Meldung, nur Admins, Standard aus): bei den Geräten den Schalter einschalten – ist ein Timer fertig, schickt Home Assistant selbst eine Meldung, auch wenn keine Karte offen ist, ganz ohne eigene Automation. Jedes Gerät hat eine Zeile mit Symbol und Schalter, der sofort speichert. Mit „📱 Nur an den, der den Timer gestartet hat“ geht sie nur an dessen Handy (über seine Person in Home Assistant und deren App-Gerät), ohne Auswahl; die Geräteliste verschwindet. Hat er kein Handy (z. B. Start am Fire TV), kommt keine Meldung. |
+| 👨‍🍳 **Rezepte** | Zwei Reiter: **Rezepte** (neu, bearbeiten, löschen) und **Rezept-Gruppen** (Liste wie bei den Kategorien: Gruppe antippen = Name, Farbe, Icon ändern). Die Zubereitung hat **eine Zeile pro Schritt** (mit Foto); die Schritte lassen sich am **⠿** ziehen (oder mit ↑ ↓) **verschieben** – die Fotos wandern mit. Darüber der Kasten **📅 Wochenplan**: Schalter „Eingeplante Rezepte automatisch zurücksetzen“ und der Wochentag (03:30 Uhr, Standard Montag). Dann gehen alle „📅 Diese Woche“-Rezepte zurück auf „nichts“, 💭 Wünsche bleiben stehen. Gilt für alle. · **👥 Personenzahl in der Kochansicht:** bei den Zutaten (🥕) mit − und + umstellen, die Mengen werden mitgerechnet (Start: die zuletzt beim „Auf die Liste“ gewählte Zahl). · **👨‍🍳 Kochansicht:** fragt vorher „Für wie viele Personen?“, zeigt links die Schritte und rechts die Zutaten (umgerechnet), lange Texte laufen von selbst (Wischen hält sie an), merkt sich Schritt und Personenzahl nach dem Neuladen. **📺 Kochmodus-Anzeige:** eigene Karte, die groß auf einem zweiten Bildschirm (z. B. Fire TV) mitzeigt, was gerade gekocht wird (siehe unten). **⏲️ Kochtimer:** läuft in Home Assistant weiter, auch wenn du die App wechselst; oben in der Kochansicht öffnet **⏱️** das **Timer-Fenster** (Zeit aus dem Schritt-Text als Vorgabe, Schnellwahl, eigener Name optional, Liste aller Timer); Ereignis `einkaufsliste_own_timer_fertig` und Sensor `sensor.einkaufsliste_eigene_version_kochtimer` für eigene Automationen (z. B. Alexa-Ansage). Die Timer-Chips sehen alle; **Piepen, Vibration und Meldung bekommt nur, wer den Timer gestartet hat.** **⏰ Timer-Meldung aufs Handy** (⚙️ → Extras → Timer-Meldung, nur Admins, Standard aus): bei den Geräten den Schalter einschalten – ist ein Timer fertig, schickt Home Assistant selbst eine Meldung, auch wenn keine Karte offen ist, ganz ohne eigene Automation. Jedes Gerät hat eine Zeile mit Symbol und Schalter, der sofort speichert. Mit „📱 Nur an den, der den Timer gestartet hat“ geht sie nur an dessen Handy (über seine Person in Home Assistant und deren App-Gerät), ohne Auswahl; die Geräteliste verschwindet. Hat er kein Handy (z. B. Start am Fire TV), kommt keine Meldung. |
 | 📦 **Produkte/Katalog** | Alles, was die Liste kennt: umbenennen, Kategorie, Standard-Geschäft, Spitznamen, Fotos, Barcodes, gelernte Tippfehler, ganz löschen. Die Liste zeigt zuerst 80 Produkte, **➕ 10 weitere** und **Alle anzeigen** holen den Rest (gilt auch für „Einkaufsliste Produkte löschen“). Dazu „Neu gescannt“ zum Prüfen, 🔽 Filter (ohne Kategorie, ohne Foto, pro Geschäft …) und **➕** (neues Produkt) und **▥** (per Barcode: scannen, Namen bestätigen). Der Filter **🗓️ Seit 3 Monaten nicht gekauft** (zuletzt abgehakt, sonst zuletzt eingetragen; nichts, was auf der Liste oder in einem Rezept steht) zeigt Produkte zum Aufräumen – einzeln oder **alle auf einmal löschen**. Am PC: Klick markiert, ↑↓ blättert, Doppelklick/Enter bearbeitet – genauso in **Einkaufsliste**, **Rezepten** und **Gelöscht** (Leertaste hakt ab, Esc geht zurück, die ⚙️-PIN bestätigt Enter). · **▥ Barcode nachtragen** (im Produkt: Nummer tippen – Enter bestätigt – oder scannen; danach schaut die Liste in der Datenbank nach) · **🔎 Foto suchen** (Produkt ohne Barcode: Foto per Name bei Open Food Facts suchen, bis zu 4 zur Auswahl) · **🗄️ Daten neu laden** (Produkt mit Barcode: zeigt Name, Notiz, Nutri-Score und Allergene aus der Datenbank neben deinen Daten; du hakst einzeln Name, Notiz und/oder Foto an) · **✏️ Eigene Notiz** (das einzige Notiz-Feld zum Selbertippen, gilt auch bei Rezept-Zutaten und Rezept-Artikeln auf der Liste, bleibt beim Produkt, wird von der Datenbank nie überschrieben; die 📝 Notiz kommt nur noch aus dem Barcode; alte, selbst getippte Notizen zeigt die Liste automatisch als ✏️; im Katalog steht hinter dem Namen die Barcode-Notiz, sonst die ✏️) · **🔄 Alles neu holen** (Wolken-Symbol bei „Alle Produkte“: du wählst Foto (vorausgewählt), Name und/oder Notiz, dann geht es nacheinander durch alle Produkte mit Barcode; eigene Fotos und ✏️ Eigene Notiz bleiben; kleine Pausen, Wiederholung bei Fehlern, alle Barcodes werden probiert; am Ende ein Bericht pro Produkt: angepasst, schon gleich, Datenbank kennt nichts/nicht erreichbar, kein Foto) · **🔎 Suche** findet nach Name, Notizen, Spitznamen, Barcode-Nummer, Kategorie, Geschäft und gelernten Tippfehlern · **🏷️ Spitznamen** lassen sich auch beim Bearbeiten eines Artikels eintragen (lange drücken → Bearbeiten, mehrere mit Komma) |
 | 💾🩺 **Daten & Gesundheit** | **📊 Statistik** (Reiter Artikel, Geschäfte, Personen, Monate – siehe unten) · **🩺 Reparatur-Hinweise:** lehnt Grocy den API-Schlüssel ab, ist Grocy nicht erreichbar oder liefern Marktguru bzw. die Rückruf-Warnung gerade nichts, steht das auch in Home Assistant unter *Einstellungen → System → Reparaturen* (verschwindet von selbst, sobald es wieder klappt) · **Alles ok?** (findet kaputte Einträge; bei jedem Fund 🔧 Beheben, ✏️ Selbst ändern und – wo nötig – eine Auswahl, oder anhaken und alles auf einmal reparieren) · **Import & Sicherung** (Listen aus anderen Apps – einmal oder 🔁 automatisch – in **Aufklappern**, Sicherung als .zip; Datei-Import und Sicherung nur Admins) · **Verlauf** (wer hat wann was gemacht, „📈 Oft nicht bekommen“, per ✖ ausblendbar) · **Aufräumen** (an/aus, Tag, Uhrzeit, Mindestalter) · **📊 Ressourcen** (wie viel Platz Daten und Fotos brauchen, dazu die 📊 Last-Anzeige) |
 | 🎛️📱 **Extras, App & Info** | **🏷️ Angebote** (Extras, siehe unten) · **🎫 Gast-Link** (App & Info, nur Admins, siehe unten) · **Offline-App** (deine Adresse mit „Kopieren“) · **Maskottchen** 🛒😊 (Schalter gilt für alle; gähnt morgens 6–9 Uhr, schläft abends ab 21 Uhr, trägt den Kürbis von 2 Wochen vor bis 1 Woche nach Halloween) · **📍 Laden-Modus automatisch** (Schalter gilt für alle Geräte, auch in der Offline-App; der Standort bleibt bei jedem selbst: er geht nur an, wenn *dein* Handy in die Zone kommt) · **💳 Kundenkarten** (Schalter gilt für alle; Payback & Co. einscannen (QR, **Aztec** oder Strichcode), eintippen oder **fotografieren**, „für alle“ oder „nur ich“, groß anzeigen, auch im Laden-Modus; das Format kommt automatisch vom Scanner; ein Foto liegt nur auf deinem Home Assistant und hilft nicht bei „Rollcodes“, die ständig wechseln) · **🧾 Einkaufs-Protokoll** (Schalter gilt für alle, siehe unten) · **💶 Preis-Verlauf** (Schalter gilt für alle, Standard aus, siehe unten) · **Schutz** (PIN 4–8 Ziffern fürs Zahnrad; vergessen? Geräte & Dienste → Einkaufsliste → Konfigurieren → „PIN zurücksetzen“, nur Admins – ehrlich gesagt: Schutz vor Verstellen, kein Tresor – Details im Kasten „🔐 Ehrlich zur Sicherheit“ unten). Solange das Zahnrad offen ist, steht in der Leiste ganz oben neben der Versionsnummer ein 🔓 – antippen sperrt sofort; in der letzten Minute vor der nächsten PIN-Abfrage blinkt es rot. Die Leiste zeigt außerdem einen **Gruß nach Uhrzeit** mit deinem Vornamen („☀️ Guten Morgen, Marco“); ist er zu lang für den Platz, läuft er als Laufschrift; unter 👁️ Ansicht schaltest du ihn für dich ab · **Hell / Dunkel** (unter 👁️ Ansicht, nur in der Offline-App: automatisch, hell oder dunkel) · **🛡️ Datenschutz** (was bleibt im Haus, was geht ins Internet; Admins schalten „Datenschutz an“ für alle Geräte) · **🏷️ Beschriftungen** (kurzer Text unter den Icons, Schalter in ⚙️ → Ansicht, gilt für alle; auch ohne Schalter zeigt **längeres Drücken** auf ein Icon kurz seinen Namen) |
@@ -212,7 +212,7 @@ Am Aufräum-Tag wird alles **abgehakt**, was mindestens 7 Tage (einstellbar) off
 
 **🧽 Liste löschen (nur Admins):** Unter ⚙️ → Aufräumen ein Geschäft (oder „Alle Geschäfte“) wählen, dann **„Erledigte löschen“** (nur Abgehaktes) oder **„Liste leeren“** (offen und erledigt – gut am Sonntag für die neue Woche). Vorher kommt eine Frage mit der Anzahl. Der **Katalog bleibt**: Produkte erscheinen beim Tippen weiter als Vorschlag, Fotos, Barcodes, Notizen und Favoriten bleiben. Nicht rückgängig.
 
-**📊 Last-Anzeige:** ⚙️ → „Ressourcen“ zeigt unten „📊 Last“ mit Änderungen pro Minute, gesendeten Paketen und der Größe eines Pakets (siehe auch die Attribute von `sensor.einkaufsliste_gesundheit`).
+**📊 Last-Anzeige:** ⚙️ → „Ressourcen“ zeigt unten „📊 Last“ mit Änderungen pro Minute, gesendeten Paketen und der Größe eines Pakets (siehe auch die Attribute von `sensor.einkaufsliste_eigene_version_gesundheit`).
 
 **⚡ Weniger Last:** Viele schnelle Änderungen (z. B. mehrere Artikel nacheinander abhaken) werden jetzt zu **einem** Paket an die Karten und Apps gebündelt (max. alle 0,3 Sekunden), statt bei jeder Änderung die komplette Liste neu zu senden. Bei Last-Problemen hilft die Diagnose: Der Gesundheits-Sensor zeigt in den Attributen `aenderungen_gesamt`, `aenderungen_pro_minute`, `pakete_an_karten_gesamt` und `laufzeit_minuten`. Wenn `aenderungen_pro_minute` dauerhaft hoch ist, ändert sich ständig etwas – bitte als Issue melden.
 
@@ -220,7 +220,7 @@ Am Aufräum-Tag wird alles **abgehakt**, was mindestens 7 Tage (einstellbar) off
 
 **💣 Werkseinstellungen (nur Admins):** Ganz unten unter ⚙️ → Aufräumen setzt **„Werkseinstellungen – alles löschen“** wirklich alles zurück wie bei einer frischen Installation: Liste, Katalog, Fotos, Geschäfte, Kategorien, Personen, Rezepte, Kundenkarten, Grocy-/To-do-Verbindungen und alle Schalter. Nur die PIN bleibt. Zwei Sicherheitsfragen, **nicht rückgängig**.
 
-**❓ Neu anfangen nach Entfernen der Integration:** Home Assistant löscht beim Entfernen einer Integration **keine Daten** – deshalb ist nach „entfernen, neu starten, neu installieren“ alles noch da (auch aus Grocy importierte Produkte). Zwei Wege: (1) vor dem Entfernen den Knopf **Werkseinstellungen** benutzen, oder (2) nach dem Entfernen die Datei `.storage/einkaufsliste.data` und den Ordner `einkaufsliste_fotos` im Konfigurationsordner löschen (Home Assistant vorher stoppen bzw. neu starten).
+**❓ Neu anfangen nach Entfernen der Integration:** Home Assistant löscht beim Entfernen einer Integration **keine Daten** – deshalb ist nach „entfernen, neu starten, neu installieren“ alles noch da (auch aus Grocy importierte Produkte). Zwei Wege: (1) vor dem Entfernen den Knopf **Werkseinstellungen** benutzen, oder (2) nach dem Entfernen die Datei `.storage/einkaufsliste_own.data` und den Ordner `einkaufsliste_own_fotos` im Konfigurationsordner löschen (Home Assistant vorher stoppen bzw. neu starten).
 
 **🧹 Alles löschen (nur Admins):** Unter ⚙️ → Aufräumen löscht **„Katalog & Liste komplett löschen“** die Einkaufsliste und den ganzen Katalog mit allen Fotos, Barcodes, Spitznamen, Eigenen Notizen, Favoriten und gelernten Tippfehlern. Zwei Sicherheitsfragen, **nicht rückgängig** – vorher eine Sicherung machen. Geschäfte, Kategorien, Personen, Rezepte, Kundenkarten und Einstellungen bleiben.
 
@@ -283,13 +283,13 @@ Dafür liegt der API-Schlüssel auf dem Server (nie auf Handys, nie in Sicherung
 
 <details><summary><b>⏲️ Timer-Laufband (eigene Karte)</b></summary>
 
-Die Integration bringt eine zweite, kleine Karte mit: **`custom:einkaufsliste-timer-ticker`**. Sie zeigt die laufenden Kochtimer als Endlos-Laufband („+++ ⏲️ Lasagne: noch 12 Min · fertig 19:42 Uhr +++ …“ – die Minuten zählen still runter), zum Beispiel auf einem Küchen-Dashboard, mit farbigem Rahmen (türkis) und einer Kochmütze links und rechts. Ist ein Timer fertig, steht „⏰ … FERTIG!“, Rahmen und Kochmützen werden rot und pulsieren – bis der Timer in der App weggedrückt wird (sonst verschwindet er nach 1 Stunde von selbst). Ohne Timer ist die Karte unsichtbar. Im Karten-Editor gibt es: Sensor (Standard `sensor.einkaufsliste_kochtimer`), „Ohne Timer ausblenden“, Tempo, Sprache und „Fertige Timer per Antippen wegdrücken“ (Standard aus) und „🍟 Fritteuse (Airfryer Control) mitzeigen“ (Standard an).
+Die Integration bringt eine zweite, kleine Karte mit: **`custom:einkaufsliste-own-timer-ticker`**. Sie zeigt die laufenden Kochtimer als Endlos-Laufband („+++ ⏲️ Lasagne: noch 12 Min · fertig 19:42 Uhr +++ …“ – die Minuten zählen still runter), zum Beispiel auf einem Küchen-Dashboard, mit farbigem Rahmen (türkis) und einer Kochmütze links und rechts. Ist ein Timer fertig, steht „⏰ … FERTIG!“, Rahmen und Kochmützen werden rot und pulsieren – bis der Timer in der App weggedrückt wird (sonst verschwindet er nach 1 Stunde von selbst). Ohne Timer ist die Karte unsichtbar. Im Karten-Editor gibt es: Sensor (Standard `sensor.einkaufsliste_eigene_version_kochtimer`), „Ohne Timer ausblenden“, Tempo, Sprache und „Fertige Timer per Antippen wegdrücken“ (Standard aus) und „🍟 Fritteuse (Airfryer Control) mitzeigen“ (Standard an).
 
 **🍟 Mit Fritteuse:** Ist die Integration [Airfryer Control](https://github.com/misterm2310/airfryer-control) installiert, kommen **nach den Kochtimern** die Zonen der Fritteuse dazu – sonst bleibt alles wie oben. Texte: „🍟 Fritteuse Zone 1 (Pommes): noch 12 Min · fertig 18:05 Uhr“, „🍟 Fritteuse Zone 1 (Pommes): Start um 18:12 Uhr → fertig um 18:30 Uhr“ (🕒 „Fertig um“ in Airfryer Control eingetragen; zur Startzeit orange „⏰ … JETZT STARTEN – fertig um 18:30 Uhr“), „😴 … Programm verworfen – nochmal senden“ (die Fritteuse hat ein nicht gestartetes Programm selbst weggeworfen), „… heizt vor“, „… gart“, „… wartet auf Start“, „… wartet auf Sync-Start“, „… FERTIG!“ (rot wie ein fertiger Timer), „↕️ Fritteuse Zone 1 (Pommes): JETZT SCHÜTTELN!“ und „⏰ Fritteuse Zone 2: Start am Gerät vergessen? (wartet seit 7 Min)“. Der Inhalt („Pommes“) steht in Klammern, wenn er in Airfryer Control eingetragen ist. Bei Schütteln und vergessenem Start **blinkt der Rahmen orange**, links und rechts stehen ↕️-Pfeile statt Kochmützen (Rot = fertig hat Vorrang). Das Band läuft **nach der Uhrzeit** weiter: Ändert sich der Text, springt es nicht an den Anfang – angenehm auf dem Fire TV.
 
 ```yaml
-type: custom:einkaufsliste-timer-ticker
-entity: sensor.einkaufsliste_kochtimer
+type: custom:einkaufsliste-own-timer-ticker
+entity: sensor.einkaufsliste_eigene_version_kochtimer
 airfryer: true   # false = nur Kochtimer, auch wenn Airfryer Control da ist
 ```
 
@@ -297,17 +297,17 @@ airfryer: true   # false = nur Kochtimer, auch wenn Airfryer Control da ist
 
 <details><summary><b>📺 Kochmodus-Anzeige (eigene Karte, z. B. Fernseher in der Küche)</b></summary>
 
-Die dritte Karte der Integration: **`custom:einkaufsliste-kochmodus`**. Du kochst wie gewohnt am Handy oder Tablet (Rezepte → 🔥 Kochen), und ein zweiter Bildschirm (z. B. Fire TV in der Küche) zeigt groß mit: **Rezeptname, Schritt X von Y mit Fortschrittsbalken, den Schritt-Text, „Danach: …“ (nächster Schritt), die Zutaten für deine Personenzahl, die orange Info von Backofen &amp; Co., die Notiz vom letzten Mal, das 📷 Foto zum Schritt (falls eins da ist, es läuft mit dem Text mit) und die laufenden Kochtimer** („noch 8 Min · fertig 18:30 Uhr“ – die Minuten zählen still runter). Blätterst du am Handy weiter, blättert die Anzeige mit. Schließt du den Kochmodus, steht dort „Gerade wird nichts gekocht“ (oder die Karte verschwindet, wenn „Ausblenden, wenn nichts gekocht wird“ an ist). Bleibt das Handy einfach liegen, geht die Anzeige nach 6 Stunden ohne Umblättern von selbst aus. Kochen mehrere Rezepte gleichzeitig, zeigt sie das Rezept, das am Handy gerade vorn ist.
+Die dritte Karte der Integration: **`custom:einkaufsliste-own-kochmodus`**. Du kochst wie gewohnt am Handy oder Tablet (Rezepte → 🔥 Kochen), und ein zweiter Bildschirm (z. B. Fire TV in der Küche) zeigt groß mit: **Rezeptname, Schritt X von Y mit Fortschrittsbalken, den Schritt-Text, „Danach: …“ (nächster Schritt), die Zutaten für deine Personenzahl, die orange Info von Backofen &amp; Co., die Notiz vom letzten Mal, das 📷 Foto zum Schritt (falls eins da ist, es läuft mit dem Text mit) und die laufenden Kochtimer** („noch 8 Min · fertig 18:30 Uhr“ – die Minuten zählen still runter). Blätterst du am Handy weiter, blättert die Anzeige mit. Schließt du den Kochmodus, steht dort „Gerade wird nichts gekocht“ (oder die Karte verschwindet, wenn „Ausblenden, wenn nichts gekocht wird“ an ist). Bleibt das Handy einfach liegen, geht die Anzeige nach 6 Stunden ohne Umblättern von selbst aus. Kochen mehrere Rezepte gleichzeitig, zeigt sie das Rezept, das am Handy gerade vorn ist.
 
-Die Karte hat keine Knöpfe, zeichnet nur neu, wenn sich etwas ändert, und das Laufen langer Texte ist eine einfache CSS-Animation – gut für schwache Geräte wie den Fire TV. Im Karten-Editor: Sensor (Standard `sensor.einkaufsliste_kochmodus`), Timer-Sensor, Ausblenden, Zutaten / nächster Schritt / Kochtimer / Foto zum Schritt zeigen, Schriftgröße, „An den Bildschirm anpassen“ (Standard an: die Karte reicht bis zum unteren Bildschirmrand, bei langen Schritten wird die Schrift etwas kleiner, höchstens auf 75 %; lange Wörter werden getrennt), „Rand ringsum“ (0–80 Pixel, Standard 0 – größer stellen, wenn der Fernseher am Rand etwas abschneidet), „Zu lange Texte laufen von selbst“ (Standard an: passt es dann immer noch nicht, laufen Schritt und Zutaten langsam runter und wieder hoch, wie am Handy – man muss am Fernseher nicht scrollen) und Sprache.
+Die Karte hat keine Knöpfe, zeichnet nur neu, wenn sich etwas ändert, und das Laufen langer Texte ist eine einfache CSS-Animation – gut für schwache Geräte wie den Fire TV. Im Karten-Editor: Sensor (Standard `sensor.einkaufsliste_eigene_version_kochmodus`), Timer-Sensor, Ausblenden, Zutaten / nächster Schritt / Kochtimer / Foto zum Schritt zeigen, Schriftgröße, „An den Bildschirm anpassen“ (Standard an: die Karte reicht bis zum unteren Bildschirmrand, bei langen Schritten wird die Schrift etwas kleiner, höchstens auf 75 %; lange Wörter werden getrennt), „Rand ringsum“ (0–80 Pixel, Standard 0 – größer stellen, wenn der Fernseher am Rand etwas abschneidet), „Zu lange Texte laufen von selbst“ (Standard an: passt es dann immer noch nicht, laufen Schritt und Zutaten langsam runter und wieder hoch, wie am Handy – man muss am Fernseher nicht scrollen) und Sprache.
 
 ```yaml
-type: custom:einkaufsliste-kochmodus
+type: custom:einkaufsliste-own-kochmodus
 font_size: 34
 margin: 20   # optional: Rand gegen abgeschnittene Ränder am Fernseher
 ```
 
-Dazu gibt es den Sensor **`sensor.einkaufsliste_kochmodus`**: Zustand = Name des Rezepts, das gerade gekocht wird, sonst `aus`. Attribute: `schritt`, `schritte`, `text`, `naechster`, `personen`, `rezept_id`, `zutaten`, `erledigt` (Nummern der schon durchgestrichenen Zutaten), `geraete`, `notiz`, `foto_schluessel` (Foto zum Schritt), `von`, `seit`. Damit geht z. B. eine Automation „Fire TV in der Küche einschalten, sobald jemand kocht“ (Auslöser: Zustand ist nicht mehr `aus`). Es wird nichts gespeichert, und die anderen Karten bekommen dadurch keine zusätzlichen Daten.
+Dazu gibt es den Sensor **`sensor.einkaufsliste_eigene_version_kochmodus`**: Zustand = Name des Rezepts, das gerade gekocht wird, sonst `aus`. Attribute: `schritt`, `schritte`, `text`, `naechster`, `personen`, `rezept_id`, `zutaten`, `erledigt` (Nummern der schon durchgestrichenen Zutaten), `geraete`, `notiz`, `foto_schluessel` (Foto zum Schritt), `von`, `seit`. Damit geht z. B. eine Automation „Fire TV in der Küche einschalten, sobald jemand kocht“ (Auslöser: Zustand ist nicht mehr `aus`). Es wird nichts gespeichert, und die anderen Karten bekommen dadurch keine zusätzlichen Daten.
 
 </details>
 
@@ -319,7 +319,7 @@ Dazu gibt es den Sensor **`sensor.einkaufsliste_kochmodus`**: Zustand = Name des
 
 <details><summary><b>🗣️ Siri / Kurzbefehle (iPhone)</b></summary>
 
-In der Kurzbefehle-App einen neuen Kurzbefehl anlegen, die Aktion **„Dienst aufrufen“** der Home-Assistant-App wählen, Dienst `einkaufsliste.add_item`, Daten `name: Milch` (den Namen „Nach Eingabe fragen“). Als „Einkauf“ benannt reicht „Hey Siri, Einkauf“. Zum Abhaken `einkaufsliste.check_item`. *Auf einem iPhone nicht getestet; die Namen der Aktionen können je nach App-Version leicht anders heißen.*
+In der Kurzbefehle-App einen neuen Kurzbefehl anlegen, die Aktion **„Dienst aufrufen“** der Home-Assistant-App wählen, Dienst `einkaufsliste_own.add_item`, Daten `name: Milch` (den Namen „Nach Eingabe fragen“). Als „Einkauf“ benannt reicht „Hey Siri, Einkauf“. Zum Abhaken `einkaufsliste_own.check_item`. *Auf einem iPhone nicht getestet; die Namen der Aktionen können je nach App-Version leicht anders heißen.*
 
 </details>
 
@@ -339,7 +339,7 @@ In **⚙️ → App & Info → Gast-Link** oder unter der Liste bei **📤 Druck
 
 **Was der Gast nicht kann:** nichts eintragen, löschen oder ändern, keine Einstellungen, Rezepte, Personen, Fotos, Kundenkarten – und kein Home Assistant. Die Gast-Seite spricht nur mit einer einzigen Adresse der Integration.
 
-**Sicherheit:** Der Schlüssel steht hinter dem `#` im Link – diesen Teil schickt der Browser nie mit, er landet in keinem Server- oder Proxy-Protokoll. Gespeichert werden Schlüssel und PIN nur als Prüfsumme. Nach **5 falschen PINs** ist 15 Minuten Pause, nach **25** ist der Link gesperrt. Falsche Versuche zählen wie eine falsche Anmeldung bei Home Assistant (mit eingeschalteter IP-Sperre wird die Adresse gesperrt). **🔒 Jetzt sperren** oder ein **neuer Link** machen den alten sofort ungültig, nach Ablauf ist er von selbst weg. Von unterwegs braucht der Gast deine **externe Adresse** (z. B. Nabu Casa). Mit Reverse Proxy reichen die bekannten Freigaben `/einkaufsliste/*` und `/api/einkaufsliste/*`.
+**Sicherheit:** Der Schlüssel steht hinter dem `#` im Link – diesen Teil schickt der Browser nie mit, er landet in keinem Server- oder Proxy-Protokoll. Gespeichert werden Schlüssel und PIN nur als Prüfsumme. Nach **5 falschen PINs** ist 15 Minuten Pause, nach **25** ist der Link gesperrt. Falsche Versuche zählen wie eine falsche Anmeldung bei Home Assistant (mit eingeschalteter IP-Sperre wird die Adresse gesperrt). **🔒 Jetzt sperren** oder ein **neuer Link** machen den alten sofort ungültig, nach Ablauf ist er von selbst weg. Von unterwegs braucht der Gast deine **externe Adresse** (z. B. Nabu Casa). Mit Reverse Proxy reichen die bekannten Freigaben `/einkaufsliste_own/*` und `/api/einkaufsliste_own/*`.
 
 </details>
 
@@ -375,13 +375,13 @@ In **⚙️ → Extras → Angebote** einschalten (nur Admins): Postleitzahl, au
 
 🌍 **Geschäft im Nachbarland (Grenzregion Deutschland/Österreich):** Kaufst du auch auf der anderen Seite der Grenze ein (z. B. in Vorarlberg wohnen, bei Kaufland in Lindau einkaufen), trag beim Geschäft bzw. der Filiale unter **🌍 Land** `DE` oder `AT` und unter **📍 Adresse** die Adresse mit Postleitzahl ein. Dann sucht die Liste für dieses Geschäft **zusätzlich** auf marktguru.de bzw. marktguru.at – mit der Postleitzahl aus der Adresse. Das gibt es nur für Geschäfte, deren Land vom Home-Assistant-Land abweicht; alle anderen bleiben bei deiner Postleitzahl. Die Statuszeile in ⚙️ → Angebote zeigt dann „🌍 Auch im Nachbarland: Kaufland (DE 88131)“. Diese zweite Suche kostet pro Artikel eine Anfrage mehr, deshalb nur, wenn so ein Geschäft eingetragen ist.
 
-📬 **Andere Länder oder eigene Quellen:** Mit der Aktion `einkaufsliste.angebote_melden` schickt deine eigene Automation Angebote an die Liste (siehe 🤖 Für Automationen).
+📬 **Andere Länder oder eigene Quellen:** Mit der Aktion `einkaufsliste_own.angebote_melden` schickt deine eigene Automation Angebote an die Liste (siehe 🤖 Für Automationen).
 
 </details>
 
 <details><summary><b>⚠️ Rückruf-Warnung</b></summary>
 
-In **⚙️ → Extras → Rückruf-Warnung** einschalten (nur Admins). Alle 6 Stunden holt die Liste die **offiziellen Warnungen** von [lebensmittelwarnung.de](https://www.lebensmittelwarnung.de/) (Bund und Länder) und vergleicht sie mit allem, was ihr in den **letzten 30 Tagen abgehakt** habt. Passt etwas, kommt eine **Meldung in Home Assistant** („⚠️ Einkaufsliste: Rückruf prüfen“) mit Link zur Warnung, der Treffer steht in ⚙️ (mit ✔ wegklicken), und das Ereignis `einkaufsliste_rueckruf` (mit `title`, `link`, `date`, `products`, `brand`) ist für eigene Automationen da, z. B. eine Handy-Meldung. Jede Warnung wird nur einmal gemeldet. In der Liste bekommt der Artikel ein **rotes ❗** links neben dem Angebotszeichen (antippen öffnet die Warnung). Ein Treffer **verschwindet von selbst**, wenn euer Kauf länger als 30 Tage her ist oder die Warnung älter als 60 Tage. **🏷️ Marken-Check:** steht beim Artikel eine Notiz (z. B. „Milsani“), schaut die Liste, ob genau diese Marke in der Warnung steht: dann heißt es „⚠️ Eure Marke steht in der Warnung“ (`brand: match`), sonst „vielleicht eine andere Marke“ (`brand: other`, das ❗ wird orange). Ohne Notiz bleibt `brand` leer. **Was drin ist:** lebensmittelwarnung.de meldet nicht nur Lebensmittel, sondern auch **Kosmetik, Spielzeug, Geschirr und Kleidung**. Für **Tierfutter** gibt es leider keine offene Quelle, das fehlt also.
+In **⚙️ → Extras → Rückruf-Warnung** einschalten (nur Admins). Alle 6 Stunden holt die Liste die **offiziellen Warnungen** von [lebensmittelwarnung.de](https://www.lebensmittelwarnung.de/) (Bund und Länder) und vergleicht sie mit allem, was ihr in den **letzten 30 Tagen abgehakt** habt. Passt etwas, kommt eine **Meldung in Home Assistant** („⚠️ Einkaufsliste: Rückruf prüfen“) mit Link zur Warnung, der Treffer steht in ⚙️ (mit ✔ wegklicken), und das Ereignis `einkaufsliste_own_rueckruf` (mit `title`, `link`, `date`, `products`, `brand`) ist für eigene Automationen da, z. B. eine Handy-Meldung. Jede Warnung wird nur einmal gemeldet. In der Liste bekommt der Artikel ein **rotes ❗** links neben dem Angebotszeichen (antippen öffnet die Warnung). Ein Treffer **verschwindet von selbst**, wenn euer Kauf länger als 30 Tage her ist oder die Warnung älter als 60 Tage. **🏷️ Marken-Check:** steht beim Artikel eine Notiz (z. B. „Milsani“), schaut die Liste, ob genau diese Marke in der Warnung steht: dann heißt es „⚠️ Eure Marke steht in der Warnung“ (`brand: match`), sonst „vielleicht eine andere Marke“ (`brand: other`, das ❗ wird orange). Ohne Notiz bleibt `brand` leer. **Was drin ist:** lebensmittelwarnung.de meldet nicht nur Lebensmittel, sondern auch **Kosmetik, Spielzeug, Geschirr und Kleidung**. Für **Tierfutter** gibt es leider keine offene Quelle, das fehlt also.
 
 ⚠️ **Ehrlich gesagt:** Der Abgleich geht nur über den **Namen** – „Kaffee“ passt auf jede Kaffee-Warnung. Darum heißt es „bitte prüfen“: Ob eure Packung wirklich betroffen ist (Marke, Charge, Haltbarkeit), steht im Link. Abgefragt wird nur der Feed (wie beim Öffnen der Webseite) – keine Artikel, keine Namen, keine Postleitzahl; der Abgleich passiert in deinem Home Assistant. Die Meldung bei einem Treffer sehen alle Home-Assistant-Benutzer. Mit 🔒 Datenschutz wird nichts abgefragt. Standardmäßig ist das **aus**.
 
@@ -432,29 +432,29 @@ Alles geht im visuellen Editor. Für YAML-Fans:
 
 | Sensor | Was zeigt er? |
 |---|---|
-| `sensor.einkaufsliste_offene_artikel` | alle offenen Artikel (Attribute `pro_geschaeft`, `artikel`, `abgehakt`, `naechstes_aufraeumen`) |
-| `sensor.einkaufsliste_<geschäft>` | **pro Geschäft** die offenen Artikel, Attribut `artikel` (Text) und `angebote` (nur Artikel mit laufendem Angebot: `artikel`, `preis`, `ab`, `bis`, `haendler`, `waehrung`, bei gemeldeten Angeboten mit Link auch `link` – z. B. für eigene Skripte) |
-| `binary_sensor.einkaufsliste_etwas_zu_kaufen` | an, sobald etwas offen ist |
-| `binary_sensor.einkaufsliste_<geschäft>_offen` | **pro Geschäft**: an, solange es laut Öffnungszeiten offen hat (mit Filialen: sobald eine offen hat; Feiertage zählen mit – je nach Einstellung „🎌 Feiertage“ des Geschäfts). Ohne eingetragene Zeiten „unbekannt“. Attribute `offen_bis`, `oeffnet` (z. B. „Montag 08:00“), `feiertag`, bei Filialen `filialen`. Wird jede Minute neu berechnet – z. B. „Erinnere mich, wenn Aldi in 30 Minuten zumacht“ |
-| `sensor.einkaufsliste_zuletzt_eingetragen` | letzter Artikel mit `von`, `wann`, `geschaeft` |
-| `sensor.einkaufsliste_zuletzt_gekauft` | zuletzt abgehakter Artikel mit `von`, `wann`, `geschaeft`, `menge` (Aufräumen zählt nicht als Einkauf) |
-| `sensor.einkaufsliste_rezepte` | 👨‍🍳 **alle Rezepte** aus der Kochmütze: Zustand = Anzahl, Attribut `rezepte` (alle Namen A–Z) und `diese_woche` (nur die mit 📅), dazu `gruppen` = Rezept-Gruppe pro Name, z. B. `{"Fanta Kuchen": "kuchen"}` (nur Rezepte mit Gruppe; Gruppen-ids wie `fisch`, `fleisch`, `kuchen` oder eigene). Wartende Rezept-Vorschläge zählen nicht. Ideal, um z. B. ein `input_select` (Abendessen-Auswahl) per Automation mit `input_select.set_options` zu füllen |
+| `sensor.einkaufsliste_eigene_version_offene_artikel` | alle offenen Artikel (Attribute `pro_geschaeft`, `artikel`, `abgehakt`, `naechstes_aufraeumen`) |
+| `sensor.einkaufsliste_eigene_version_<geschäft>` | **pro Geschäft** die offenen Artikel, Attribut `artikel` (Text) und `angebote` (nur Artikel mit laufendem Angebot: `artikel`, `preis`, `ab`, `bis`, `haendler`, `waehrung`, bei gemeldeten Angeboten mit Link auch `link` – z. B. für eigene Skripte) |
+| `binary_sensor.einkaufsliste_eigene_version_etwas_zu_kaufen` | an, sobald etwas offen ist |
+| `binary_sensor.einkaufsliste_eigene_version_<geschäft>_offen` | **pro Geschäft**: an, solange es laut Öffnungszeiten offen hat (mit Filialen: sobald eine offen hat; Feiertage zählen mit – je nach Einstellung „🎌 Feiertage“ des Geschäfts). Ohne eingetragene Zeiten „unbekannt“. Attribute `offen_bis`, `oeffnet` (z. B. „Montag 08:00“), `feiertag`, bei Filialen `filialen`. Wird jede Minute neu berechnet – z. B. „Erinnere mich, wenn Aldi in 30 Minuten zumacht“ |
+| `sensor.einkaufsliste_eigene_version_zuletzt_eingetragen` | letzter Artikel mit `von`, `wann`, `geschaeft` |
+| `sensor.einkaufsliste_eigene_version_zuletzt_gekauft` | zuletzt abgehakter Artikel mit `von`, `wann`, `geschaeft`, `menge` (Aufräumen zählt nicht als Einkauf) |
+| `sensor.einkaufsliste_eigene_version_rezepte` | 👨‍🍳 **alle Rezepte** aus der Kochmütze: Zustand = Anzahl, Attribut `rezepte` (alle Namen A–Z) und `diese_woche` (nur die mit 📅), dazu `gruppen` = Rezept-Gruppe pro Name, z. B. `{"Fanta Kuchen": "kuchen"}` (nur Rezepte mit Gruppe; Gruppen-ids wie `fisch`, `fleisch`, `kuchen` oder eigene). Wartende Rezept-Vorschläge zählen nicht. Ideal, um z. B. ein `input_select` (Abendessen-Auswahl) per Automation mit `input_select.set_options` zu füllen |
 
 | Aktion | Was passiert |
 |---|---|
-| `einkaufsliste.add_item` | Artikel auf die Liste (`name`, optional `store`, `category`, `quantity`, `note`, `for_whom`, `added_by`, `not_in` = Liste von Geschäften für „🚫 Nicht bei …“, nur bei „Egal wo“); mit `create_missing: true` werden fehlendes Geschäft/fehlende Kategorie angelegt (sonst Fehler – Tippfehler-Schutz) |
-| `einkaufsliste.get_items` | 📋 Liste auslesen, ändert nichts (`status`: `open` · `checked` · `history`, optional `store`). Antwort: `count` und `items` mit Name, Geschäft, Kategorie, Menge, Notiz, für wen, wann eingetragen/abgehakt; bei `history` mit `count` (wie oft gekauft) und `last_bought` |
-| `einkaufsliste.update_item` | ✏️ Artikel ändern (`name`, optional `store` zum Finden), nur die mitgegebenen Felder: `quantity`, `note`, `for_whom`, `category`, `new_name`, `new_store` (leerer Text = löschen). Der Platz in der Liste bleibt |
-| `einkaufsliste.add_store` | 🏪 Geschäft anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts (Antwort `created: false`) |
-| `einkaufsliste.add_category` | 🗂️ Kategorie anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts |
-| `einkaufsliste.add_recipe` | alle Zutaten eines Rezepts auf die Liste (`name`) |
-| `einkaufsliste.create_recipe` | 🍳 **neues Rezept** in der Kochmütze anlegen (ab 2.76.33-beta.5): `name`, `ingredients` (eine Zutat pro Zeile, z. B. „200 g Mehl“, oder mit Komma), `steps`, `servings`, `group` (Gruppen-Name, z. B. „Fisch“), `image` (Bild-Link) – oder einfach `url` = Rezept-Link, dann wird alles von der Seite gelesen (eigene Felder gewinnen). Antwort: `recipe_id`, `name`, `ingredients` (Anzahl), `photo`. Gibt es den Namen schon, kommt ein Fehler |
-| `einkaufsliste.check_item` | Artikel abhaken (`name`, optional `store`) |
-| `einkaufsliste.remove_item` | Artikel löschen (`name`, optional `store`; mit `all: true` alle Artikel mit dem Namen statt nur den ersten) |
-| `einkaufsliste.cleanup` | jetzt aufräumen, mit `force: true` alles abhaken |
-| `einkaufsliste.angebote_melden` | 📬 eigene Angebote an die Liste schicken (z. B. Schweiz, siehe unten) |
+| `einkaufsliste_own.add_item` | Artikel auf die Liste (`name`, optional `store`, `category`, `quantity`, `note`, `for_whom`, `added_by`, `not_in` = Liste von Geschäften für „🚫 Nicht bei …“, nur bei „Egal wo“); mit `create_missing: true` werden fehlendes Geschäft/fehlende Kategorie angelegt (sonst Fehler – Tippfehler-Schutz) |
+| `einkaufsliste_own.get_items` | 📋 Liste auslesen, ändert nichts (`status`: `open` · `checked` · `history`, optional `store`). Antwort: `count` und `items` mit Name, Geschäft, Kategorie, Menge, Notiz, für wen, wann eingetragen/abgehakt; bei `history` mit `count` (wie oft gekauft) und `last_bought` |
+| `einkaufsliste_own.update_item` | ✏️ Artikel ändern (`name`, optional `store` zum Finden), nur die mitgegebenen Felder: `quantity`, `note`, `for_whom`, `category`, `new_name`, `new_store` (leerer Text = löschen). Der Platz in der Liste bleibt |
+| `einkaufsliste_own.add_store` | 🏪 Geschäft anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts (Antwort `created: false`) |
+| `einkaufsliste_own.add_category` | 🗂️ Kategorie anlegen (`name`, optional `icon`, `color`) – gibt es den Namen schon, passiert nichts |
+| `einkaufsliste_own.add_recipe` | alle Zutaten eines Rezepts auf die Liste (`name`) |
+| `einkaufsliste_own.create_recipe` | 🍳 **neues Rezept** in der Kochmütze anlegen (ab 2.76.33-beta.5): `name`, `ingredients` (eine Zutat pro Zeile, z. B. „200 g Mehl“, oder mit Komma), `steps`, `servings`, `group` (Gruppen-Name, z. B. „Fisch“), `image` (Bild-Link) – oder einfach `url` = Rezept-Link, dann wird alles von der Seite gelesen (eigene Felder gewinnen). Antwort: `recipe_id`, `name`, `ingredients` (Anzahl), `photo`. Gibt es den Namen schon, kommt ein Fehler |
+| `einkaufsliste_own.check_item` | Artikel abhaken (`name`, optional `store`) |
+| `einkaufsliste_own.remove_item` | Artikel löschen (`name`, optional `store`; mit `all: true` alle Artikel mit dem Namen statt nur den ersten) |
+| `einkaufsliste_own.cleanup` | jetzt aufräumen, mit `force: true` alles abhaken |
+| `einkaufsliste_own.angebote_melden` | 📬 eigene Angebote an die Liste schicken (z. B. Schweiz, siehe unten) |
 
-Events: `einkaufsliste_item_added`, `einkaufsliste_item_bought` (beim Abhaken – jeder Artikel einzeln, mit `name`, `quantity`, `note`, `for_whom`, `store`, `category`, `recipe`, `added_by`, `bought_by`; ideal für eine eigene Automation, die den Artikel z. B. in ein Inventar schreibt; bei 🧺 **Teilweise gekauft** steht in `quantity` die gekaufte Menge), `einkaufsliste_cleanup`, `einkaufsliste_rueckruf` (⚠️ Rückruf-Warnung passt zu einem Einkauf: `title`, `link`, `date`, `products`, `brand`).
+Events: `einkaufsliste_own_item_added`, `einkaufsliste_own_item_bought` (beim Abhaken – jeder Artikel einzeln, mit `name`, `quantity`, `note`, `for_whom`, `store`, `category`, `recipe`, `added_by`, `bought_by`; ideal für eine eigene Automation, die den Artikel z. B. in ein Inventar schreibt; bei 🧺 **Teilweise gekauft** steht in `quantity` die gekaufte Menge), `einkaufsliste_own_cleanup`, `einkaufsliste_own_rueckruf` (⚠️ Rückruf-Warnung passt zu einem Einkauf: `title`, `link`, `date`, `products`, `brand`).
 
 ```yaml
 # Beispiel: Nachricht, wenn man bei Aldi ankommt und dort etwas auf der Liste steht
@@ -465,18 +465,18 @@ triggers:
     event: enter
 conditions:
   - condition: numeric_state
-    entity_id: sensor.einkaufsliste_aldi
+    entity_id: sensor.einkaufsliste_eigene_version_aldi
     above: 0
 actions:
   - action: notify.mobile_app_annas_handy
     data:
-      message: "🛒 Bei Aldi stehen {{ states('sensor.einkaufsliste_aldi') }} Sachen auf der Liste"
+      message: "🛒 Bei Aldi stehen {{ states('sensor.einkaufsliste_eigene_version_aldi') }} Sachen auf der Liste"
 ```
 
 ```yaml
 # Beispiel: Assist / KI fragt „Was steht bei Aldi auf der Liste?“ – get_items liest nur, ändert nichts
 actions:
-  - action: einkaufsliste.get_items
+  - action: einkaufsliste_own.get_items
     data:
       status: open      # open = noch zu kaufen · checked = abgehakt · history = schon mal gekauft (mit Anzahl)
       store: Aldi
@@ -489,7 +489,7 @@ actions:
 ```yaml
 # Beispiel: neues Rezept per Automation oder Sprachassistent anlegen
 actions:
-  - action: einkaufsliste.create_recipe
+  - action: einkaufsliste_own.create_recipe
     data:
       name: Ofen-Lachs
       ingredients: |
@@ -506,9 +506,9 @@ actions:
 
 <details><summary><b>📬 Eigene Angebote melden (z. B. für die Schweiz)</b></summary>
 
-🇨🇭 **SwissGroceries** von rudiratlos holt Schweizer Aktionen (z. B. Denner, Coop, Migros) und meldet sie über `einkaufsliste.angebote_melden`: [github.com/rudiratlos/swissgroceries-appdaemon](https://github.com/rudiratlos/swissgroceries-appdaemon). Die Erweiterung ist nicht von mir – Fragen bitte dort.
+🇨🇭 **SwissGroceries** von rudiratlos holt Schweizer Aktionen (z. B. Denner, Coop, Migros) und meldet sie über `einkaufsliste_own.angebote_melden`: [github.com/rudiratlos/swissgroceries-appdaemon](https://github.com/rudiratlos/swissgroceries-appdaemon). Die Erweiterung ist nicht von mir – Fragen bitte dort.
 
-Die 🏷️ Angebote von Marktguru gibt es nur für Deutschland und Österreich. Hast du eine **eigene Quelle** (AppDaemon-Skript, REST-Sensor, Scraper …), schickt sie ihre Treffer mit der Aktion **`einkaufsliste.angebote_melden`** an die Liste. Die Karte zeigt sie dann genau wie die Marktguru-Angebote: **🏷️** am passenden Artikel, Preis, Normalpreis durchgestrichen, „gültig bis“ und **🛒 Hier kaufen**. Unten in der Liste steht „📬 Von deiner eigenen Automation gemeldet“.
+Die 🏷️ Angebote von Marktguru gibt es nur für Deutschland und Österreich. Hast du eine **eigene Quelle** (AppDaemon-Skript, REST-Sensor, Scraper …), schickt sie ihre Treffer mit der Aktion **`einkaufsliste_own.angebote_melden`** an die Liste. Die Karte zeigt sie dann genau wie die Marktguru-Angebote: **🏷️** am passenden Artikel, Preis, Normalpreis durchgestrichen, „gültig bis“ und **🛒 Hier kaufen**. Unten in der Liste steht „📬 Von deiner eigenen Automation gemeldet“.
 
 - **Pro Angebot:** `name` (Pflicht – der Artikel auf deiner Liste; Menge und Notiz dürfen drinstehen, z. B. „1 Sack Äpfel · Pink Lady“ passt zu „Äpfel“), `price` (Pflicht), optional `store`, `title` (Produktname im Angebot), `regular_price`, `valid_from`, `valid_until`, `description`, `currency` (z. B. `CHF`, ohne = €), `country` (Land des Angebots, z. B. `CH`), `url` (Link zur Produktseite, nur `https://` – im Angebots-Fenster steht dann **🔗 Zum Angebot**, und nach „🛒 Hier kaufen“ bleibt am Artikel ein kleines 🔗).
 - **`source`** (z. B. `denner`): Jede Quelle hat ihre eigenen Angebote. Standard **`replace: true`** = die neue Meldung ersetzt die alte dieser Quelle. Leere Liste = Quelle leeren. `replace: false` = dazulegen.
@@ -523,7 +523,7 @@ triggers:
   - trigger: state
     entity_id: sensor.denner_treffer
 actions:
-  - action: einkaufsliste.angebote_melden
+  - action: einkaufsliste_own.angebote_melden
     continue_on_error: true
     data:
       source: denner
@@ -542,7 +542,7 @@ actions:
 Aus **AppDaemon** geht es direkt, mit beliebig vielen Treffern auf einmal:
 
 ```python
-self.call_service("einkaufsliste/angebote_melden", source="denner", country="CH", offers=[
+self.call_service("einkaufsliste_own/angebote_melden", source="denner", country="CH", offers=[
     {"name": "Äpfel", "store": "Denner", "title": "Pink Lady 1 kg", "price": 2.95,
      "regular_price": 3.95, "valid_until": "2026-11-07", "currency": "CHF",
      "url": "https://www.example.com/aepfel"},
@@ -556,12 +556,12 @@ self.call_service("einkaufsliste/angebote_melden", source="denner", country="CH"
 Der Kochtimer (in der Kochansicht bei jedem Schritt) läuft in Home Assistant weiter, auch wenn die App zu ist. Für eine einfache Handy-Meldung brauchst du keine Automation mehr: ⚙️ → Extras → **⏰ Timer-Meldung**. Er zeigt sich so:
 
 - **Von selbst:** Die Einkaufslisten-Karte zeigt oben für jeden laufenden Timer einen Chip mit der Restzeit.
-- **Zum Weiterreichen:** Der Sensor `sensor.einkaufsliste_kochtimer` zeigt den Zeitpunkt des nächsten Timers. Ist keiner mehr am Laufen, aber ein abgelaufener noch nicht weggedrückt, zeigt er dessen Zeitpunkt (bis zu 1 Stunde), damit eine Dashboard-Zeile „FERTIG" stehen bleibt. Leer ist er nur, wenn gar kein Timer da ist. Wie viele wirklich laufen, steht im Attribut `laufend`. **Piepen, Vibration und Meldung in der Karte bekommt nur, wer den Timer gestartet hat**; die Chips sehen alle.
+- **Zum Weiterreichen:** Der Sensor `sensor.einkaufsliste_eigene_version_kochtimer` zeigt den Zeitpunkt des nächsten Timers. Ist keiner mehr am Laufen, aber ein abgelaufener noch nicht weggedrückt, zeigt er dessen Zeitpunkt (bis zu 1 Stunde), damit eine Dashboard-Zeile „FERTIG" stehen bleibt. Leer ist er nur, wenn gar kein Timer da ist. Wie viele wirklich laufen, steht im Attribut `laufend`. **Piepen, Vibration und Meldung in der Karte bekommt nur, wer den Timer gestartet hat**; die Chips sehen alle.
 - **Als Kachel** (der nächste Timer, HA schreibt „in 25 Minuten"):
 
 ```yaml
 type: tile
-entity: sensor.einkaufsliste_kochtimer
+entity: sensor.einkaufsliste_eigene_version_kochtimer
 name: Kochtimer
 ```
 
@@ -571,21 +571,21 @@ name: Kochtimer
 type: markdown
 title: ⏲️ Kochtimer
 content: >-
-  {% for x in state_attr('sensor.einkaufsliste_kochtimer', 'timer') or [] %}
+  {% for x in state_attr('sensor.einkaufsliste_eigene_version_kochtimer', 'timer') or [] %}
   - {{ '⏰ **' ~ x.name ~ '** – fertig!' if x.fertig else '⏲️ **' ~ x.name ~ '** – noch ' ~ (((as_datetime(x.ende) - now()).total_seconds() // 60) | int) ~ ' Min' }}
   {% else %}
   Kein Timer läuft 😴
   {% endfor %}
 ```
 
-- **Ansage oder Meldung, wenn ein Timer fertig ist:** Das Ereignis `einkaufsliste_timer_fertig` kommt mit `label`, `recipe`, `step` und `by`. Beispiel mit einer Handy-Meldung (für Alexa oder einen Lautsprecher nimmst du statt `notify.notify` deinen eigenen Dienst, z. B. von Alexa Media Player):
+- **Ansage oder Meldung, wenn ein Timer fertig ist:** Das Ereignis `einkaufsliste_own_timer_fertig` kommt mit `label`, `recipe`, `step` und `by`. Beispiel mit einer Handy-Meldung (für Alexa oder einen Lautsprecher nimmst du statt `notify.notify` deinen eigenen Dienst, z. B. von Alexa Media Player):
 
 ```yaml
 alias: Kochtimer – Meldung
 description: Meldet, wenn ein Kochtimer der Einkaufsliste fertig ist.
 triggers:
   - trigger: event
-    event_type: einkaufsliste_timer_fertig
+    event_type: einkaufsliste_own_timer_fertig
 actions:
   - action: notify.notify
     continue_on_error: true
@@ -604,7 +604,7 @@ Der Sensor hat außerdem die Felder `naechster` (z. B. „Lasagne – Schritt 2"
 
 ## ❓ Häufige Fragen
 
-**Wo liegen die Daten?** Lokal in Home Assistant (`/config/.storage/einkaufsliste.data`, Fotos in `/config/einkaufsliste_fotos`). Keine Cloud. Deine HA-Backups sichern alles mit, dazu gibt's ⚙️ → Daten → Import & Sicherung.
+**Wo liegen die Daten?** Lokal in Home Assistant (`/config/.storage/einkaufsliste_own.data`, Fotos in `/config/einkaufsliste_own_fotos`). Keine Cloud. Deine HA-Backups sichern alles mit, dazu gibt's ⚙️ → Daten → Import & Sicherung.
 
 **Die Karte sagt „Integration nicht eingerichtet“.** Dann fehlt Schritt 3 der Installation.
 
@@ -616,7 +616,7 @@ Der Sensor hat außerdem die Felder `naechster` (z. B. „Lasagne – Schritt 2"
 
 ## 💙 Gefällt dir die Einkaufsliste?
 
-⭐ **Gefällt dir die Karte? Gib uns einen Stern:** Auf [GitHub](https://github.com/misterm2310/einkaufslisten-card) oben rechts auf „⭐ Star“ tippen (kostenloses GitHub-Konto nötig) – so sehe ich, wie vielen die Einkaufsliste gefällt, und andere finden sie leichter. Den Knopf gibt es auch unter ⚙️ → Credits.
+⭐ **Gefällt dir die Karte? Gib uns einen Stern:** Auf [GitHub](https://github.com/mazel304/einkaufsliste_own) oben rechts auf „⭐ Star“ tippen (kostenloses GitHub-Konto nötig) – so sehe ich, wie vielen die Einkaufsliste gefällt, und andere finden sie leichter. Den Knopf gibt es auch unter ⚙️ → Credits.
 
 📊 **Download-Zähler:** Das Schild „Downloads“ oben zählt, wie oft die fertige ZIP-Datei der Releases (Betas und offizielle Versionen zusammen) geladen wurde. Das zählt nur GitHub, von dir wird nichts übertragen. Unter 🙏 Credits steht dieselbe Zahl als „rund N Downloads (Stand letztes Release)“ – sie wird beim Release in die ZIP geschrieben, die Karte fragt dafür nichts im Internet nach.
 
@@ -628,8 +628,8 @@ Sie ist und bleibt **kostenlos**. Wenn du magst, kannst du mir ganz freiwillig e
 
 ## 💡 Ideen, Wünsche und Fehler
 
-- **Idee oder Wunsch?** Schreib sie bei den [Diskussionen](https://github.com/misterm2310/einkaufslisten-card/discussions) (Kategorie **Ideas**). Dort kann jeder mit 👍 zustimmen und mitreden. Auch **Abstimmungen** laufen dort.
-- **Etwas funktioniert nicht?** Mach ein [Issue](https://github.com/misterm2310/einkaufslisten-card/issues) auf. Hilfreich: deine Version (steht unter ⚙️ → Credits), was du getan hast und was passiert ist. Das **🐞 Fehler-Protokoll** (⚙️ → Gesundheit) hat oft schon die Antwort; es lässt sich mit einem Tipp kopieren.
+- **Idee oder Wunsch?** Schreib sie bei den [Diskussionen](https://github.com/mazel304/einkaufsliste_own/discussions) (Kategorie **Ideas**). Dort kann jeder mit 👍 zustimmen und mitreden. Auch **Abstimmungen** laufen dort.
+- **Etwas funktioniert nicht?** Mach ein [Issue](https://github.com/mazel304/einkaufsliste_own/issues) auf. Hilfreich: deine Version (steht unter ⚙️ → Credits), was du getan hast und was passiert ist. Das **🐞 Fehler-Protokoll** (⚙️ → Gesundheit) hat oft schon die Antwort; es lässt sich mit einem Tipp kopieren.
 
 ---
 
@@ -637,7 +637,7 @@ Sie ist und bleibt **kostenlos**. Wenn du magst, kannst du mir ganz freiwillig e
 
 <details><summary>Eigenmarken & Wörterbuch ergänzen, Tests – <i>aufklappen</i></summary>
 
-**Eigenmarken und Kategorie-Wörterbuch ergänzen – ohne Programmieren:** Beides steht in eigenen Dateien unter `custom_components/einkaufsliste/data/`:
+**Eigenmarken und Kategorie-Wörterbuch ergänzen – ohne Programmieren:** Beides steht in eigenen Dateien unter `custom_components/einkaufsliste_own/data/`:
 - `eigenmarken.json` – nach Land (`DE`, `AT`, `CH` …, wie in HA unter Einstellungen → System → Allgemein eingestellt) → Kette → Marken. Unbekanntes Land = alle zusammen.
 - `kategorien.json` – pro Kategorie die Stichworte im Kategorie-Namen (`match`) und die Produkte je Sprache (`words`: `de`, `en`, gern auch `nl`, `fr` …).
 

@@ -15,7 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.einkaufsliste.const import DOMAIN
+from custom_components.einkaufsliste_own.const import DOMAIN
 
 TZ = "Europe/Berlin"
 
@@ -31,7 +31,7 @@ async def setup(hass: HomeAssistant):
         options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7},
     )
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url") as js:
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url") as js:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     assert js.called
@@ -66,7 +66,7 @@ async def test_defaults(hass, setup):
     m = mgr(hass)
     assert [s["name"] for s in m.stores][:3] == ["Netto", "Aldi", "Lidl"]
     assert any(c["name"] == "TK-Ware" for c in m.categories)
-    assert hass.states.get("sensor.einkaufsliste_offene_artikel").state == "0"
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_offene_artikel").state == "0"
 
 
 async def test_websocket_flow_with_user_name(hass, setup, hass_ws_client, hass_admin_user):
@@ -74,7 +74,7 @@ async def test_websocket_flow_with_user_name(hass, setup, hass_ws_client, hass_a
     m = mgr(hass)
     aldi = m.find_store("aldi")
 
-    await client.send_json({"id": 1, "type": "einkaufsliste/subscribe"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/subscribe"})
     assert (await client.receive_json())["success"]
     first = await client.receive_json()
     assert first["event"]["items"] == [] and first["event"]["recipes"] == []
@@ -82,7 +82,7 @@ async def test_websocket_flow_with_user_name(hass, setup, hass_ws_client, hass_a
     await client.send_json(
         {
             "id": 2,
-            "type": "einkaufsliste/item/add",
+            "type": "einkaufsliste_own/item/add",
             "name": "Milch",
             "store_id": aldi,
             "quantity": "2",
@@ -98,18 +98,18 @@ async def test_websocket_flow_with_user_name(hass, setup, hass_ws_client, hass_a
     assert item["added_by"] == hass_admin_user.name
     assert item["note"] == "Bio" and item["for_whom"] == "Oma"
     await hass.async_block_till_done()
-    state = hass.states.get("sensor.einkaufsliste_offene_artikel")
+    state = hass.states.get("sensor.einkaufsliste_eigene_version_offene_artikel")
     assert state.state == "1"
     assert state.attributes["pro_geschaeft"]["Aldi"] == 1
     assert state.attributes["artikel"][0]["fuer"] == "Oma"
 
-    await client.send_json({"id": 4, "type": "einkaufsliste/item/toggle", "item_id": item["id"]})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/item/toggle", "item_id": item["id"]})
     res = await client.receive_json()
     while res["type"] == "event":
         res = await client.receive_json()
     assert res["result"]["checked"] is True
 
-    await client.send_json({"id": 5, "type": "einkaufsliste/item/add", "name": "  "})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/item/add", "name": "  "})
     res = await client.receive_json()
     while res["type"] == "event":
         res = await client.receive_json()
@@ -178,7 +178,7 @@ async def test_scheduler_fires_on_sunday(hass, setup, freezer):
     m.async_start_scheduler()
     item = m.add_item("Nudeln")
     events = []
-    hass.bus.async_listen("einkaufsliste_cleanup", lambda e: events.append(e))
+    hass.bus.async_listen("einkaufsliste_own_cleanup", lambda e: events.append(e))
     for target, expected in (
         (datetime(2026, 9, 27, 3, 0, tzinfo=tz()), 0),
         (datetime(2026, 10, 4, 3, 0, tzinfo=tz()), 1),
@@ -201,7 +201,7 @@ async def test_recipes(hass, setup, hass_ws_client, hass_admin_user):
     await client.send_json(
         {
             "id": 1,
-            "type": "einkaufsliste/recipe/add",
+            "type": "einkaufsliste_own/recipe/add",
             "name": "Freitags Fisch",
             "icon": "fish",
             "items": [
@@ -217,7 +217,7 @@ async def test_recipes(hass, setup, hass_ws_client, hass_admin_user):
     recipe = res["result"]
     assert recipe["icon"] == "mdi:fish" and len(recipe["items"]) == 3
 
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/apply", "recipe_id": recipe["id"]})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/apply", "recipe_id": recipe["id"]})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"] == {"added": 3, "already": 0}
@@ -232,13 +232,13 @@ async def test_recipes(hass, setup, hass_ws_client, hass_admin_user):
     # normaler Mozzarella + Rezept-Mozzarella = zwei Einträge
     m.add_item("Mozzarella")
     await client.send_json(
-        {"id": 3, "type": "einkaufsliste/recipe/update", "recipe_id": recipe["id"],
+        {"id": 3, "type": "einkaufsliste_own/recipe/update", "recipe_id": recipe["id"],
          "items": recipe["items"] + [{"name": "Mozzarella"}]}
     )
     r3 = await client.receive_json(); assert r3["success"], r3
 
     # nochmal anwenden -> keine Duplikate, nur der neue Mozzarella kommt dazu
-    await client.send_json({"id": 4, "type": "einkaufsliste/recipe/apply", "recipe_id": recipe["id"]})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/recipe/apply", "recipe_id": recipe["id"]})
     res = await client.receive_json()
     assert res["result"] == {"added": 1, "already": 3}
     mozz = [i for i in m.items if i["name"] == "Mozzarella"]
@@ -255,7 +255,7 @@ async def test_recipes(hass, setup, hass_ws_client, hass_admin_user):
 
     # doppelte Zutat im Rezept -> Fehler
     await client.send_json(
-        {"id": 6, "type": "einkaufsliste/recipe/update", "recipe_id": recipe["id"],
+        {"id": 6, "type": "einkaufsliste_own/recipe/update", "recipe_id": recipe["id"],
          "items": [{"name": "A"}, {"name": "a"}]}
     )
     assert not (await client.receive_json())["success"]
@@ -279,7 +279,7 @@ async def test_recipes(hass, setup, hass_ws_client, hass_admin_user):
     m.apply_recipe(recipe["id"])
     # Rezept löschen: offene Rezept-Einträge werden normale Artikel, wenn es sie nicht
     # schon normal gibt (Mozzarella + Spinat gibt es normal -> Rezept-Doppel fliegen raus)
-    await client.send_json({"id": 7, "type": "einkaufsliste/recipe/remove", "recipe_id": recipe["id"]})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/recipe/remove", "recipe_id": recipe["id"]})
     assert (await client.receive_json())["success"]
     assert all(i["recipe_id"] is None for i in m.items)
     assert sorted(i["name"] for i in m.items) == ["Brot", "Fertig-Salat", "Fischstäbchen", "Mozzarella", "Spinat"]
@@ -322,23 +322,23 @@ async def test_groups_and_icons(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     await client.send_json(
-        {"id": 1, "type": "einkaufsliste/group/add", "kind": "categories", "name": "Tierbedarf", "icon": "dog"}
+        {"id": 1, "type": "einkaufsliste_own/group/add", "kind": "categories", "name": "Tierbedarf", "icon": "dog"}
     )
     res = await client.receive_json()
     assert res["success"] and res["result"]["icon"] == "mdi:dog"
     await client.send_json(
-        {"id": 2, "type": "einkaufsliste/group/add", "kind": "stores", "name": "Kaufland", "color": "#ff0000"}
+        {"id": 2, "type": "einkaufsliste_own/group/add", "kind": "stores", "name": "Kaufland", "color": "#ff0000"}
     )
     new_id = (await client.receive_json())["result"]["id"]
     item = m.add_item("Reis", store_id=new_id)
     ids = [s["id"] for s in m.stores]
     await client.send_json(
-        {"id": 3, "type": "einkaufsliste/group/reorder", "kind": "stores", "ids": [new_id] + ids[:-1]}
+        {"id": 3, "type": "einkaufsliste_own/group/reorder", "kind": "stores", "ids": [new_id] + ids[:-1]}
     )
     assert (await client.receive_json())["success"]
     assert m.stores[0]["name"] == "Kaufland"
     await client.send_json(
-        {"id": 4, "type": "einkaufsliste/group/remove", "kind": "stores", "group_id": new_id}
+        {"id": 4, "type": "einkaufsliste_own/group/remove", "kind": "stores", "group_id": new_id}
     )
     assert (await client.receive_json())["success"]
     assert item["store_id"] is None
@@ -349,16 +349,16 @@ async def test_persistence_and_unload(hass, setup, hass_storage):
     m.add_item("Kaffee")
     m.add_recipe("Frühstück", [{"name": "Brötchen"}])
     assert await hass.config_entries.async_unload(setup.entry_id)
-    data = hass_storage["einkaufsliste.data"]["data"]
+    data = hass_storage["einkaufsliste_own.data"]["data"]
     assert data["items"][0]["name"] == "Kaffee"
     assert data["recipes"][0]["name"] == "Frühstück"
 
 
 async def test_old_data_is_upgraded(hass, hass_storage):
     await hass.config.async_set_time_zone(TZ)
-    hass_storage["einkaufsliste.data"] = {
+    hass_storage["einkaufsliste_own.data"] = {
         "version": 1,
-        "key": "einkaufsliste.data",
+        "key": "einkaufsliste_own.data",
         "data": {
             "stores": [], "categories": [], "history": {}, "last_cleanup": dt_util.utcnow().isoformat(),
             "items": [{"id": "a", "name": "Alt", "store_id": None, "category_id": None, "quantity": None,
@@ -370,7 +370,7 @@ async def test_old_data_is_upgraded(hass, hass_storage):
     hass.config.components.update({"frontend", "lovelace"})
     entry = MockConfigEntry(domain=DOMAIN, options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7, "only_checked": True})
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url"):
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url"):
         assert await hass.config_entries.async_setup(entry.entry_id)
     item = mgr(hass).items[0]
     assert item["for_whom"] is None and item["recipe_id"] is None
@@ -382,8 +382,8 @@ async def test_config_flow(hass):
     hass.config.components.update({"frontend", "http", "websocket_api", "lovelace"})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] == "form"
-    with patch("custom_components.einkaufsliste.async_setup", return_value=True), patch(
-        "custom_components.einkaufsliste.async_setup_entry", return_value=True
+    with patch("custom_components.einkaufsliste_own.async_setup", return_value=True), patch(
+        "custom_components.einkaufsliste_own.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
@@ -396,23 +396,23 @@ async def test_card_is_registered_as_resource(hass, hass_storage):
     hass_storage["lovelace_resources"] = {
         "version": 1,
         "key": "lovelace_resources",
-        "data": {"items": [{"id": "handmade", "type": "module", "url": "/einkaufsliste_files/einkaufsliste-card.js"}]},
+        "data": {"items": [{"id": "handmade", "type": "module", "url": "/einkaufsliste_own_files/einkaufsliste-own-card.js"}]},
     }
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "lovelace", {})
     hass.config.components.add("frontend")
     entry = MockConfigEntry(domain=DOMAIN, options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7})
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url") as js:
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url") as js:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     assert not js.called
     from homeassistant.components.lovelace.const import LOVELACE_DATA
-    from custom_components.einkaufsliste.const import VERSION
+    from custom_components.einkaufsliste_own.const import VERSION
 
     items = hass.data[LOVELACE_DATA].resources.async_items()
-    urls = [i["url"] for i in items if "einkaufsliste" in i["url"]]
-    assert urls == [f"/einkaufsliste_files/einkaufsliste-card.js?v={VERSION}"]  # kein Doppel
+    urls = [i["url"] for i in items if "einkaufsliste_own" in i["url"]]
+    assert urls == [f"/einkaufsliste_own_files/einkaufsliste-own-card.js?v={VERSION}"]  # kein Doppel
 
 
 async def test_sidebar_panel_is_an_option(hass):
@@ -425,23 +425,23 @@ async def test_sidebar_panel_is_an_option(hass):
     hass.config.components.add("frontend")
     entry = MockConfigEntry(domain=DOMAIN, options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7})
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url"):
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url"):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         panels = lambda: hass.data.get(frontend.DATA_PANELS, {})  # noqa: E731
-        assert "einkaufsliste" not in panels()  # Standard: kein Eintrag
+        assert "einkaufsliste_own" not in panels()  # Standard: kein Eintrag
 
         hass.config_entries.async_update_entry(entry, options={**entry.options, "sidebar": True})
         await hass.async_block_till_done()
-        panel = panels()["einkaufsliste"]
+        panel = panels()["einkaufsliste_own"]
         assert panel.sidebar_title == "Einkaufsliste" and panel.sidebar_icon == "mdi:cart"
         assert panel.require_admin is False
-        assert panel.config["_panel_custom"]["module_url"].startswith("/einkaufsliste_files/einkaufsliste-panel.js")
-        assert panel.config["card_url"].startswith("/einkaufsliste_files/einkaufsliste-card.js")
+        assert panel.config["_panel_custom"]["module_url"].startswith("/einkaufsliste_own_files/einkaufsliste-own-panel.js")
+        assert panel.config["card_url"].startswith("/einkaufsliste_own_files/einkaufsliste-own-card.js")
 
         hass.config_entries.async_update_entry(entry, options={**entry.options, "sidebar": False})
         await hass.async_block_till_done()
-        assert "einkaufsliste" not in panels()
+        assert "einkaufsliste_own" not in panels()
 
 
 async def test_step_photos_move_with_steps(hass, setup, hass_ws_client):
@@ -457,7 +457,7 @@ async def test_step_photos_move_with_steps(hass, setup, hass_ws_client):
     id2 = m.photos[f"rezept#{rid}#s2".lower()]["id"]
     client = await hass_ws_client(hass)
     # neue Reihenfolge: Abgießen(alt 2), Wasser kochen(alt 0), neuer Schritt; „Nudeln rein“ (alt 1) fliegt raus
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/update", "recipe_id": rid,
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid,
                             "steps": "Abgießen\nWasser kochen\nSoße rühren", "step_map": [2, 0, None]})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
@@ -465,7 +465,7 @@ async def test_step_photos_move_with_steps(hass, setup, hass_ws_client):
     assert m.photos[f"rezept#{rid}#s1".lower()]["id"] == id0
     assert f"rezept#{rid}#s2".lower() not in m.photos
     # Schritt gelöscht: sein Foto geht mit
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": rid,
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid,
                             "steps": "Wasser kochen", "step_map": [1]})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
@@ -473,7 +473,7 @@ async def test_step_photos_move_with_steps(hass, setup, hass_ws_client):
     assert m.photos[f"rezept#{rid}#s0".lower()]["id"] == id0
     assert not m._photo_path(id2).exists()
     # ohne step_map bleibt alles beim Alten
-    await client.send_json({"id": 3, "type": "einkaufsliste/recipe/update", "recipe_id": rid, "steps": "Wasser sieden"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid, "steps": "Wasser sieden"})
     assert (await client.receive_json())["success"]
     assert m.photos[f"rezept#{rid}#s0".lower()]["id"] == id0
 
@@ -488,26 +488,26 @@ async def test_favorites_add_all(hass, setup, hass_ws_client):
     for n in m.items:  # alles erledigt – die Produkte bleiben im Gedächtnis
         m.set_checked(n["id"], True, None)
     for i, name in enumerate(["Milch", "Brot"], start=1):
-        await client.send_json({"id": i, "type": "einkaufsliste/favorite/set", "name": name, "value": True})
+        await client.send_json({"id": i, "type": "einkaufsliste_own/favorite/set", "name": name, "value": True})
         assert (await client.receive_json())["success"]
-    await client.send_json({"id": 5, "type": "einkaufsliste/favorite/set", "name": "Gibt es nicht", "value": True})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/favorite/set", "name": "Gibt es nicht", "value": True})
     assert not (await client.receive_json())["success"]
     assert sorted(m.as_dict()["favorites"]) == ["brot", "milch"]
     m.add_item("Brot")  # steht schon offen drauf
-    await client.send_json({"id": 6, "type": "einkaufsliste/favorites/add"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/favorites/add"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["added"] == ["Milch"] and res["result"]["skipped"] == 1
     open_ = {i["name"]: i for i in m.items if not i["checked"]}
     assert set(open_) == {"Milch", "Brot"} and open_["Milch"]["quantity"] == "2 L"  # Menge wie zuletzt
     # zweimal drücken: nichts doppelt
-    await client.send_json({"id": 7, "type": "einkaufsliste/favorites/add"})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/favorites/add"})
     res = await client.receive_json()
     assert res["result"]["added"] == [] and res["result"]["skipped"] == 2
     # Umbenennen im Katalog: der Favorit zieht mit
     m.update_product("milch", name="H-Milch")
     assert "h-milch" in m.as_dict()["favorites"] and "milch" not in m.as_dict()["favorites"]
     # loslassen
-    await client.send_json({"id": 8, "type": "einkaufsliste/favorite/set", "name": "H-Milch", "value": False})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/favorite/set", "name": "H-Milch", "value": False})
     assert (await client.receive_json())["success"]
     assert "h-milch" not in m.as_dict()["favorites"]
 
@@ -517,22 +517,22 @@ async def test_loyalty_cards(hass, setup, hass_ws_client, hass_admin_user):
     m = mgr(hass)
     client = await hass_ws_client(hass)
     assert m.as_dict()["settings"]["cards_on"] is False
-    await client.send_json({"id": 1, "type": "einkaufsliste/cards/enable", "on": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/cards/enable", "on": True})
     assert (await client.receive_json())["success"] and m.as_dict()["settings"]["cards_on"] is True
-    await client.send_json({"id": 2, "type": "einkaufsliste/card/add", "name": "Payback", "code": "1234567890123", "fmt": "ean13", "shared": True})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/card/add", "name": "Payback", "code": "1234567890123", "fmt": "ean13", "shared": True})
     res = await client.receive_json()
     assert res["success"] and res["result"]["shared"] is True
     shared_id = res["result"]["id"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/card/add", "name": "dm", "code": "https://x.example/abc", "fmt": "qr", "shared": False, "color": "#ff0000"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/card/add", "name": "dm", "code": "https://x.example/abc", "fmt": "qr", "shared": False, "color": "#ff0000"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["shared"] is False
     mine_id = res["result"]["id"]
     # gleicher Name nochmal: Fehler; leerer Code: Fehler
-    await client.send_json({"id": 4, "type": "einkaufsliste/card/add", "name": "payback", "code": "1", "shared": True})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/card/add", "name": "payback", "code": "1", "shared": True})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 5, "type": "einkaufsliste/card/add", "name": "Rewe", "code": "  ", "shared": True})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/card/add", "name": "Rewe", "code": "  ", "shared": True})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 6, "type": "einkaufsliste/cards/list"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/cards/list"})
     res = await client.receive_json()
     assert [c["name"] for c in res["result"]] == ["dm", "Payback"]  # erst eigene, dann „für alle“
     # die große Daten-Antwort enthält KEINE Codes
@@ -544,9 +544,9 @@ async def test_loyalty_cards(hass, setup, hass_ws_client, hass_admin_user):
     with pytest.raises(ValueError):
         m.remove_card(mine_id, "anderer-benutzer")
     # ändern + löschen
-    await client.send_json({"id": 7, "type": "einkaufsliste/card/update", "card_id": shared_id, "code": "999"})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/card/update", "card_id": shared_id, "code": "999"})
     assert (await client.receive_json())["result"]["code"] == "999"
-    await client.send_json({"id": 8, "type": "einkaufsliste/card/remove", "card_id": mine_id})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/card/remove", "card_id": mine_id})
     assert (await client.receive_json())["success"]
     assert [c["name"] for c in m.cards_for(hass_admin_user.id)] == ["Payback"]
 
@@ -559,29 +559,29 @@ async def test_loyalty_card_photo(hass, setup, hass_ws_client, hass_admin_user):
     client = await hass_ws_client(hass)
     jpeg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"x" * 200).decode()
     # Foto statt Code geht; Format „aztec“ wird gemerkt
-    await client.send_json({"id": 1, "type": "einkaufsliste/card/add", "name": "Penny", "code": "", "photo": jpeg, "shared": False})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/card/add", "name": "Penny", "code": "", "photo": jpeg, "shared": False})
     res = await client.receive_json()
     assert res["success"] and res["result"]["has_photo"] is True and "photo" not in res["result"]
     cid = res["result"]["id"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/card/add", "name": "Aztec", "code": "ABC123", "fmt": "aztec", "shared": True})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/card/add", "name": "Aztec", "code": "ABC123", "fmt": "aztec", "shared": True})
     res = await client.receive_json()
     assert res["success"] and res["result"]["fmt"] == "aztec" and res["result"]["has_photo"] is False
     # weder Code noch Foto: Fehler; kein JPEG: Fehler
-    await client.send_json({"id": 3, "type": "einkaufsliste/card/add", "name": "Leer", "code": "", "shared": True})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/card/add", "name": "Leer", "code": "", "shared": True})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 4, "type": "einkaufsliste/card/add", "name": "Kaputt", "code": "1", "photo": base64.b64encode(b"GIF89a....").decode(), "shared": True})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/card/add", "name": "Kaputt", "code": "1", "photo": base64.b64encode(b"GIF89a....").decode(), "shared": True})
     assert not (await client.receive_json())["success"]
     # Foto holen: der Besitzer ja, ein anderer Benutzer nicht; in der großen Antwort steht es nicht
-    await client.send_json({"id": 5, "type": "einkaufsliste/card/photo", "card_id": cid})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/card/photo", "card_id": cid})
     res = await client.receive_json()
     assert res["success"] and res["result"]["photo"] == jpeg
     with pytest.raises(ValueError):
         m.card_photo(cid, "anderer-benutzer")
     assert jpeg not in str(m.as_dict())
     # Foto wieder löschen: ohne Code ist die Karte dann ungültig, mit Code geht es
-    await client.send_json({"id": 6, "type": "einkaufsliste/card/update", "card_id": cid, "photo": ""})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/card/update", "card_id": cid, "photo": ""})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 7, "type": "einkaufsliste/card/update", "card_id": cid, "photo": "", "code": "42"})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/card/update", "card_id": cid, "photo": "", "code": "42"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["has_photo"] is False
 
@@ -589,20 +589,20 @@ async def test_loyalty_card_photo(hass, setup, hass_ws_client, hass_admin_user):
 async def test_persons(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/add", "kind": "persons", "name": "Oma"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/add", "kind": "persons", "name": "Oma"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["name"] == "Oma"
     oma = res["result"]["id"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/add", "kind": "persons", "name": "oma"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/add", "kind": "persons", "name": "oma"})
     assert not (await client.receive_json())["success"]
     item = m.add_item("Kekse", for_whom="Oma")
     m.add_recipe("Kaffeeklatsch", [{"name": "Kuchen", "for_whom": "Oma"}])
     await client.send_json(
-        {"id": 3, "type": "einkaufsliste/group/update", "kind": "persons", "group_id": oma, "name": "Omi"}
+        {"id": 3, "type": "einkaufsliste_own/group/update", "kind": "persons", "group_id": oma, "name": "Omi"}
     )
     assert (await client.receive_json())["success"]
     assert item["for_whom"] == "Omi" and m.recipes[0]["items"][0]["for_whom"] == "Omi"
-    await client.send_json({"id": 4, "type": "einkaufsliste/group/remove", "kind": "persons", "group_id": oma})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/group/remove", "kind": "persons", "group_id": oma})
     assert (await client.receive_json())["success"]
     assert m.persons == [] and item["for_whom"] == "Omi"
     assert m.as_dict()["persons"] == []
@@ -611,9 +611,9 @@ async def test_persons(hass, setup, hass_ws_client):
 async def test_persons_seeded_from_old_data(hass, hass_storage):
     await hass.config.async_set_time_zone(TZ)
     now = dt_util.utcnow().isoformat()
-    hass_storage["einkaufsliste.data"] = {
+    hass_storage["einkaufsliste_own.data"] = {
         "version": 1,
-        "key": "einkaufsliste.data",
+        "key": "einkaufsliste_own.data",
         "data": {
             "stores": [], "categories": [], "history": {}, "last_cleanup": now,
             "recipes": [{"id": "r", "name": "R", "icon": "mdi:x", "items": [{"name": "A", "for_whom": "Ben"}]}],
@@ -626,7 +626,7 @@ async def test_persons_seeded_from_old_data(hass, hass_storage):
     hass.config.components.update({"frontend", "lovelace"})
     entry = MockConfigEntry(domain=DOMAIN, options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7})
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url"):
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url"):
         assert await hass.config_entries.async_setup(entry.entry_id)
     assert [p["name"] for p in mgr(hass).persons] == ["Oma", "Ben"]
 
@@ -641,16 +641,16 @@ async def test_photos(hass, setup, hass_ws_client):
     m = mgr(hass)
     item = m.add_item("Nudeln")
     data = "data:image/jpeg;base64," + base64.b64encode(JPEG).decode()
-    await client.send_json({"id": 1, "type": "einkaufsliste/photo/set", "name": "Nudeln", "data": data})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/photo/set", "name": "Nudeln", "data": data})
     res = await client.receive_json()
     assert res["success"], res
     assert "nudeln" in m.as_dict()["photos"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/photo/get", "name": "nudeln"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/photo/get", "name": "nudeln"})
     res = await client.receive_json()
     assert res["result"]["data"].startswith("data:image/jpeg;base64,")
 
     # kein Bild -> Fehler
-    await client.send_json({"id": 3, "type": "einkaufsliste/photo/set", "name": "Nudeln", "data": base64.b64encode(b"hallo").decode()})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/photo/set", "name": "Nudeln", "data": base64.b64encode(b"hallo").decode()})
     assert not (await client.receive_json())["success"]
 
     # Foto bleibt beim Produkt: abhaken + wieder rein
@@ -694,7 +694,7 @@ async def test_names_are_tidied(hass, setup):
 
 
 async def test_category_guessing(hass, setup):
-    from custom_components.einkaufsliste.categories import guess_category
+    from custom_components.einkaufsliste_own.categories import guess_category
 
     m = mgr(hass)
     cat = lambda n: (m.category_by_id(guess_category(n, m.categories)) or {}).get("name")
@@ -721,20 +721,20 @@ async def test_store_hours(hass, setup, hass_ws_client):
     m = mgr(hass)
     aldi = m.find_store("Aldi")
     week = [["08:00", "20:00"]] * 6 + [None]
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "hours": week})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "hours": week})
     assert (await client.receive_json())["success"]
     assert m.store_by_id(aldi)["hours"][0] == [["08:00", "20:00"]] and m.store_by_id(aldi)["hours"][6] is None
     split = [[["14:00", "18:00"], ["08:00", "12:00"]]] + [None] * 6  # mehrere Zeitfenster, wird sortiert
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "hours": split})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "hours": split})
     assert (await client.receive_json())["success"]
     assert m.store_by_id(aldi)["hours"][0] == [["08:00", "12:00"], ["14:00", "18:00"]]
     overlap = [[["08:00", "12:00"], ["11:00", "18:00"]]] + [None] * 6
-    await client.send_json({"id": 3, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "hours": overlap})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "hours": overlap})
     assert not (await client.receive_json())["success"]
     bad = [["20:00", "08:00"]] + [None] * 6
-    await client.send_json({"id": 4, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "hours": bad})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "hours": bad})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 5, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "hours": [None] * 7})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "hours": [None] * 7})
     r = await client.receive_json()
     assert r["success"] and m.store_by_id(aldi)["hours"] is None, r
 
@@ -747,7 +747,7 @@ async def test_store_flyer(hass, setup, hass_ws_client):
     async def upd(url):
         nonlocal n
         n += 1
-        await client.send_json({"id": n, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "flyer": url})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "flyer": url})
         return (await client.receive_json())["success"]
     assert await upd("https://www.kaufda.de/Geschaefte/Bofrost")
     assert m.store_by_id(aldi)["flyer"] == "https://www.kaufda.de/Geschaefte/Bofrost"
@@ -767,7 +767,7 @@ async def test_store_profile(hass, setup, hass_ws_client):
     async def upd(**f):
         nonlocal n
         n += 1
-        await client.send_json({"id": n, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, **f})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, **f})
         return (await client.receive_json())["success"]
     assert await upd(address="  Hauptstr. 1,\n 48565  Steinfurt ", phone="+49 (2552) 12-34/5", website="https://www.aldi-nord.de", tips="Parkplatz hinten\r\n\n  ist frei ")
     st = m.store_by_id(aldi)
@@ -799,7 +799,7 @@ async def test_store_holiday_cal(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     sid = m.find_store("Aldi")
     for n, (val, want, ok) in enumerate([("none", "none", True), ("calendar.deutschland_nw", "calendar.deutschland_nw", True), ("", None, True), ("quatsch", None, False)], start=1):
-        await client.send_json({"id": n, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": sid, "holiday_cal": val})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": sid, "holiday_cal": val})
         res = await client.receive_json()
         assert res["success"] is ok
         assert m.store_by_id(sid).get("holiday_cal") == want
@@ -810,7 +810,7 @@ async def test_store_holiday_state(hass, setup, hass_ws_client):
     m = mgr(hass)
     aldi = m.find_store("Aldi")
     for n, (val, ok) in enumerate([("nw", True), ("XX", False), ("", True)], 1):
-        await client.send_json({"id": n, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "holiday_state": val})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "holiday_state": val})
         assert (await client.receive_json())["success"] is ok
         if n == 1:
             assert m.store_by_id(aldi)["holiday_state"] == "NW"
@@ -825,7 +825,7 @@ async def test_store_branches(hass, setup, hass_ws_client):
     async def upd(branches):
         nonlocal n
         n += 1
-        await client.send_json({"id": n, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "branches": branches})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "branches": branches})
         return (await client.receive_json())["success"]
     week = [[["08:00", "20:00"]]] * 6 + [None]
     assert await upd([{"name": "Borghorst", "hours": week}, {"name": " Steinfurt ", "hours": None}])
@@ -844,12 +844,12 @@ async def test_store_zone(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     aldi = m.find_store("Aldi")
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "zone": "zone.aldi"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "zone": "zone.aldi"})
     assert (await client.receive_json())["success"]
     assert m.store_by_id(aldi)["zone"] == "zone.aldi"
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "zone": "sensor.x"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "zone": "sensor.x"})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "zone": None})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "zone": None})
     assert (await client.receive_json())["success"] and m.store_by_id(aldi)["zone"] is None
 
 
@@ -880,26 +880,26 @@ async def test_barcode_lookup(hass, setup, hass_ws_client, aioclient_mock):
     for base in ("openfoodfacts", "openbeautyfacts", "openproductsfacts"):
         aioclient_mock.get(f"https://world.{base}.org/api/v2/product/1111111111116.json", status=404)
 
-    await client.send_json({"id": 1, "type": "einkaufsliste/barcode/lookup", "code": "4008400402222"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/barcode/lookup", "code": "4008400402222"})
     res = (await client.receive_json())["result"]
     assert res["found"] and res["name"] == "Pizza Salami" and res["note"] == "Wagner" and res["source"] == "Open Food Facts"
     assert res["category_id"] == m.find_category("TK-Ware")
 
-    await client.send_json({"id": 2, "type": "einkaufsliste/barcode/lookup", "code": "4005900000000"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/barcode/lookup", "code": "4005900000000"})
     res = (await client.receive_json())["result"]
     assert res["name"] == "Duschgel" and res["note"] == "Nivea" and res["category_id"] == m.find_category("Drogerie")
 
-    await client.send_json({"id": 3, "type": "einkaufsliste/barcode/lookup", "code": "1111111111116"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/barcode/lookup", "code": "1111111111116"})
     res = (await client.receive_json())["result"]
     assert res == {"code": "1111111111116", "found": False}
 
     # unbekannten Barcode beim Hinzufügen lernen -> nächstes Mal ohne Internet
     aldi = m.find_store("Aldi")
-    await client.send_json({"id": 4, "type": "einkaufsliste/item/add", "name": "Hausmarke Kekse",
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/item/add", "name": "Hausmarke Kekse",
                             "store_id": aldi, "barcode": "1111111111116"})
     assert (await client.receive_json())["success"]
     calls = aioclient_mock.call_count
-    await client.send_json({"id": 5, "type": "einkaufsliste/barcode/lookup", "code": "1111111111116"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/barcode/lookup", "code": "1111111111116"})
     res = (await client.receive_json())["result"]
     assert res["found"] and res["source"] == "gemerkt" and res["name"] == "Hausmarke Kekse"
     assert res["store_id"] == aldi and aioclient_mock.call_count == calls
@@ -911,16 +911,16 @@ async def test_barcode_lookup(hass, setup, hass_ws_client, aioclient_mock):
     )
     for base in ("openbeautyfacts", "openproductsfacts"):
         aioclient_mock.get(f"https://world.{base}.org/api/v2/product/4008400402222.json", status=404)
-    await client.send_json({"id": 7, "type": "einkaufsliste/item/add", "name": "Meine Pizza",
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/item/add", "name": "Meine Pizza",
                             "store_id": aldi, "barcode": "4008400402222"})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 8, "type": "einkaufsliste/barcode/lookup", "code": "4008400402222"})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/barcode/lookup", "code": "4008400402222"})
     assert (await client.receive_json())["result"]["source"] == "gemerkt"
-    await client.send_json({"id": 9, "type": "einkaufsliste/barcode/lookup", "code": "4008400402222", "fresh": True})
+    await client.send_json({"id": 9, "type": "einkaufsliste_own/barcode/lookup", "code": "4008400402222", "fresh": True})
     res = (await client.receive_json())["result"]
     assert res["found"] and res["source"] == "Open Food Facts" and res["name"] == "Pizza Salami"
 
-    await client.send_json({"id": 6, "type": "einkaufsliste/barcode/lookup", "code": "abc"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/barcode/lookup", "code": "abc"})
     assert not (await client.receive_json())["success"]
 
 
@@ -931,13 +931,13 @@ async def test_assign_barcode_to_existing_item(hass, setup, hass_ws_client, aioc
     m = mgr(hass)
     aldi = m.find_store("Aldi")
     item = m.add_item("Milch", store_id=aldi, category_id=m.find_category("Kühlregal & Milch"))
-    await client.send_json({"id": 1, "type": "einkaufsliste/barcode/assign", "item_id": item["id"], "code": "4 000417 025005"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/barcode/assign", "item_id": item["id"], "code": "4 000417 025005"})
     res = await client.receive_json()
     assert res["success"] and res["result"] == {"code": "4000417025005", "name": "Milch", "note": None}
-    await client.send_json({"id": 2, "type": "einkaufsliste/barcode/lookup", "code": "4000417025005"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/barcode/lookup", "code": "4000417025005"})
     res = (await client.receive_json())["result"]
     assert res["found"] and res["source"] == "gemerkt" and res["name"] == "Milch" and res["store_id"] == aldi
-    await client.send_json({"id": 3, "type": "einkaufsliste/barcode/assign", "item_id": item["id"], "code": "abc"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/barcode/assign", "item_id": item["id"], "code": "abc"})
     assert not (await client.receive_json())["success"]
     await hass.async_block_till_done(wait_background_tasks=True)
     assert "milch" not in m.photos
@@ -948,30 +948,30 @@ async def test_category_colors_and_seen(hass, setup, hass_ws_client, hass_admin_
     m = mgr(hass)
     assert all(c.get("color", "").startswith("#") for c in m.categories)
     tk = m.find_category("TK-Ware")
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "categories", "group_id": tk, "color": "#123456"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "categories", "group_id": tk, "color": "#123456"})
     assert (await client.receive_json())["success"]
     assert m.category_by_id(tk)["color"] == "#123456"
     new = m.add_group("categories", "Tierbedarf", icon="dog")
     assert new["color"].startswith("#")
 
     aldi = m.find_store("Aldi")
-    await client.send_json({"id": 2, "type": "einkaufsliste/seen", "store": aldi})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/seen", "store": aldi})
     assert (await client.receive_json())["success"]
     assert aldi in m.seen[hass_admin_user.id]
-    await client.send_json({"id": 3, "type": "einkaufsliste/seen", "store": "all"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/seen", "store": "all"})
     assert (await client.receive_json())["success"]
     assert {"all", "none", aldi} <= set(m.seen[hass_admin_user.id])
     assert m.as_dict()["seen"][hass_admin_user.id]["all"]
     # „Alle“ anschauen lässt die Blasen stehen, erst der erste Besuch („init“) setzt sie
     assert "b:" + aldi not in m.seen[hass_admin_user.id]
-    await client.send_json({"id": 4, "type": "einkaufsliste/seen", "store": "b:" + aldi})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/seen", "store": "b:" + aldi})
     assert (await client.receive_json())["success"]
     assert "b:" + aldi in m.seen[hass_admin_user.id]
-    await client.send_json({"id": 5, "type": "einkaufsliste/seen", "store": "init"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/seen", "store": "init"})
     assert (await client.receive_json())["success"]
     assert "b:none" in m.seen[hass_admin_user.id]
 
-    await client.send_json({"id": 6, "type": "einkaufsliste/item/add", "name": "Eis"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/item/add", "name": "Eis"})
     item = (await client.receive_json())["result"]
     assert item["added_by_id"] == hass_admin_user.id
 
@@ -987,11 +987,11 @@ async def test_recipe_apply_only_selected(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     recipe = m.add_recipe("Pfannkuchen", items=[{"name": "Mehl"}, {"name": "Eier"}, {"name": "Milch"}])
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/apply", "recipe_id": recipe["id"], "items": [0, 2]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/apply", "recipe_id": recipe["id"], "items": [0, 2]})
     res = await client.receive_json()
     assert res["success"] and res["result"]["added"] == 2
     assert sorted(i["name"] for i in m.items if i["recipe_id"]) == ["Mehl", "Milch"]  # 🔀 Reihenfolge wie gespeichert: Mehl, Eier, Milch
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/apply", "recipe_id": recipe["id"], "items": []})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/apply", "recipe_id": recipe["id"], "items": []})
     assert not (await client.receive_json())["success"]
 
 
@@ -1004,7 +1004,7 @@ async def test_auto_photo_from_barcode(hass, setup, hass_ws_client, aioclient_mo
         json={"status": 1, "product": {"image_front_url": img}},
     )
     aioclient_mock.get(img, content=JPEG)
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/add", "name": "Kakao", "barcode": "4000000000001"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/add", "name": "Kakao", "barcode": "4000000000001"})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done(wait_background_tasks=True)
     assert "kakao" in m.photos
@@ -1012,7 +1012,7 @@ async def test_auto_photo_from_barcode(hass, setup, hass_ws_client, aioclient_mo
     # eigenes Foto wird nie überschrieben
     own = m.photos["kakao"]["id"]
     item = next(i for i in m.items if i["name"] == "Kakao")
-    await client.send_json({"id": 2, "type": "einkaufsliste/barcode/assign", "item_id": item["id"], "code": "4000000000001"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/barcode/assign", "item_id": item["id"], "code": "4000000000001"})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done(wait_background_tasks=True)
     assert m.photos["kakao"]["id"] == own
@@ -1024,7 +1024,7 @@ async def test_auto_photo_from_barcode(hass, setup, hass_ws_client, aioclient_mo
     )
     for base in ("openbeautyfacts", "openproductsfacts"):
         aioclient_mock.get(f"https://world.{base}.org/api/v2/product/4000000000002.json", status=404)
-    await client.send_json({"id": 3, "type": "einkaufsliste/item/add", "name": "Tee", "barcode": "4000000000002"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/item/add", "name": "Tee", "barcode": "4000000000002"})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done(wait_background_tasks=True)
     assert "tee" not in m.photos
@@ -1034,19 +1034,19 @@ async def test_log(hass, setup, hass_ws_client, hass_admin_user, freezer):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     aldi, netto = m.find_store("Aldi"), m.find_store("Netto")
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/add", "name": "Milch", "store_id": aldi, "via": "scan"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/add", "name": "Milch", "store_id": aldi, "via": "scan"})
     item = (await client.receive_json())["result"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/item/update", "item_id": item["id"], "quantity": "2x"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/item/update", "item_id": item["id"], "quantity": "2x"})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/item/update", "item_id": item["id"], "store_id": netto})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/item/update", "item_id": item["id"], "store_id": netto})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 4, "type": "einkaufsliste/item/toggle", "item_id": item["id"]})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/item/toggle", "item_id": item["id"]})
     assert (await client.receive_json())["success"]
     recipe = m.add_recipe("Kuchen", items=[{"name": "Mehl"}])
-    await client.send_json({"id": 5, "type": "einkaufsliste/recipe/apply", "recipe_id": recipe["id"]})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/recipe/apply", "recipe_id": recipe["id"]})
     assert (await client.receive_json())["success"]
     m.cleanup(force=True)
-    await client.send_json({"id": 6, "type": "einkaufsliste/log/get"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/log/get"})
     res = (await client.receive_json())["result"]
     assert res["days"] == 90
     got = [(e["a"], e["n"], e["v"]) for e in reversed(res["entries"])]
@@ -1063,15 +1063,15 @@ async def test_log(hass, setup, hass_ws_client, hass_admin_user, freezer):
     assert entries[0]["w"] and entries[0]["s"] == aldi
 
     # Aufbewahrung: alte Einträge fliegen raus
-    await client.send_json({"id": 7, "type": "einkaufsliste/log/settings", "days": 7})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/log/settings", "days": 7})
     assert (await client.receive_json())["success"]
     freezer.tick(timedelta(days=8))
     assert m.get_log()["entries"] == []
-    await client.send_json({"id": 8, "type": "einkaufsliste/log/settings", "days": 5})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/log/settings", "days": 5})
     assert not (await client.receive_json())["success"]
 
     m.add_item("Brot")
-    await client.send_json({"id": 9, "type": "einkaufsliste/log/clear"})
+    await client.send_json({"id": 9, "type": "einkaufsliste_own/log/clear"})
     assert (await client.receive_json())["success"]
     assert m.log == []
 
@@ -1085,7 +1085,7 @@ async def test_move_keeps_both_stores(hass, setup, hass_ws_client):
     m = mgr(hass)
     aldi, netto = m.find_store("Aldi"), m.find_store("Netto")
     brot = m.add_item("Brot", store_id=netto, quantity="2x")
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/move", "item_id": brot["id"], "store_id": aldi})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/move", "item_id": brot["id"], "store_id": aldi})
     res = await client.receive_json()
     assert res["success"], res
     new = res["result"]
@@ -1094,7 +1094,7 @@ async def test_move_keeps_both_stores(hass, setup, hass_ws_client):
     assert len([i for i in m.items if i["name"] == "Brot"]) == 2
 
     # zurück nach Netto: der alte Netto-Eintrag kommt wieder, kein dritter
-    await client.send_json({"id": 2, "type": "einkaufsliste/item/move", "item_id": new["id"], "store_id": netto})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/item/move", "item_id": new["id"], "store_id": netto})
     res = (await client.receive_json())["result"]
     assert res["id"] == brot["id"] and not brot["checked"] and m.get_item(new["id"])["checked"]
     assert len([i for i in m.items if i["name"] == "Brot"]) == 2
@@ -1116,12 +1116,12 @@ async def test_photo_and_barcode_per_note(hass, setup, hass_ws_client):
     leer = m.add_item("Käse", note="Leerdammer", barcode="111")
     gouda = m.add_item("Käse", note="Gouda")
     data = base64.b64encode(JPEG).decode()
-    await client.send_json({"id": 1, "type": "einkaufsliste/photo/set", "name": "Käse|Leerdammer", "data": data})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/photo/set", "name": "Käse|Leerdammer", "data": data})
     assert (await client.receive_json())["success"]
     d = m.as_dict()
     assert "käse|leerdammer" in d["photos"] and "käse|gouda" not in d["photos"]
     assert d["barcodes_by_name"] == {"käse|leerdammer": ["111"]}
-    await client.send_json({"id": 2, "type": "einkaufsliste/barcode/lookup", "code": "111"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/barcode/lookup", "code": "111"})
     res = (await client.receive_json())["result"]
     assert res["name"] == "Käse" and res["note"] == "Leerdammer"
     # Barcode für Gouda zuordnen -> getrennt
@@ -1152,7 +1152,7 @@ async def test_recipe_unapply(hass, setup, hass_ws_client):
     m.add_item("Zitrone")  # normaler Artikel bleibt
     m.apply_recipe(fisch["id"])
     m.apply_recipe(pasta["id"])
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/unapply", "recipe_id": fisch["id"]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/unapply", "recipe_id": fisch["id"]})
     res = await client.receive_json()
     assert res["success"] and res["result"]["removed"] == 2
     assert sorted((i["name"], bool(i["recipe_id"])) for i in m.items) == [("Nudeln", True), ("Zitrone", False)]
@@ -1162,7 +1162,7 @@ async def test_recipe_unapply(hass, setup, hass_ws_client):
 async def test_recipe_barcode_and_guess(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/add", "name": "Pizza-Abend",
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/add", "name": "Pizza-Abend",
                             "items": [{"name": "Pizza Salami", "barcode": "4008400402222"}, {"name": "Joghurt"}]})
     res = await client.receive_json()
     assert res["success"], res
@@ -1175,7 +1175,7 @@ async def test_recipe_barcode_and_guess(hass, setup, hass_ws_client):
 
 
 def test_parse_ingredient_lines():
-    from custom_components.einkaufsliste.recipe_import import parse_html, parse_text
+    from custom_components.einkaufsliste_own.recipe_import import parse_html, parse_text
 
     items = parse_text("""Zutaten für 4 Portionen:
 - 200 g Mehl (Type 405)
@@ -1204,7 +1204,7 @@ Zubereitung:""")
 
 def test_recipe_import_minutes():
     """⏱️ Dauer aus dem Rezept-Link: totalTime, sonst prepTime + cookTime (ISO 8601)."""
-    from custom_components.einkaufsliste.recipe_import import _iso_minutes, parse_html
+    from custom_components.einkaufsliste_own.recipe_import import _iso_minutes, parse_html
 
     assert _iso_minutes("PT1H30M") == 90 and _iso_minutes("PT45M") == 45 and _iso_minutes("P0DT2H") == 120
     assert _iso_minutes("quatsch") is None and _iso_minutes(None) is None
@@ -1225,10 +1225,10 @@ async def test_recipe_minutes(hass, setup, hass_ws_client):
     assert r["minutes"] == 60
     assert "minutes" not in m.add_recipe("Toast", [{"name": "Brot"}], minutes=0)
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"], "minutes": 45})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"], "minutes": 45})
     assert (await client.receive_json())["success"]
     assert next(x for x in m.recipes if x["id"] == r["id"])["minutes"] == 45
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"], "minutes": None})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"], "minutes": None})
     assert (await client.receive_json())["success"]
     assert "minutes" not in next(x for x in m.recipes if x["id"] == r["id"])
 
@@ -1240,23 +1240,23 @@ async def test_recipe_step_items(hass, setup, hass_ws_client):
                      step_items=[["Hack"], None, None, ["zu viel"]])
     assert r["step_items"] == [["hack"]]
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"],
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"],
                             "step_items": [None, ["tomaten"], None]})
     assert (await client.receive_json())["success"]
     get = lambda: next(x for x in m.recipes if x["id"] == r["id"])
     assert get()["step_items"] == [None, ["tomaten"]]
     # ↕️ Schritte getauscht (ohne step_items): Zuordnung wandert mit
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"],
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"],
                             "steps": "Köcheln\nAnbraten\nServieren", "step_map": [1, 0, 2]})
     assert (await client.receive_json())["success"]
     assert get()["step_items"] == [["tomaten"]]
-    await client.send_json({"id": 3, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"], "step_items": None})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"], "step_items": None})
     assert (await client.receive_json())["success"]
     assert "step_items" not in get()
 
 
 async def test_recipe_import_ws(hass, setup, hass_ws_client, aioclient_mock, monkeypatch):
-    from custom_components.einkaufsliste import recipe_import
+    from custom_components.einkaufsliste_own import recipe_import
     monkeypatch.setattr(recipe_import, "_resolve", lambda host, port: ["93.184.216.34"])  # echte Internet-IP
     client = await hass_ws_client(hass)
     m = mgr(hass)
@@ -1264,15 +1264,15 @@ async def test_recipe_import_ws(hass, setup, hass_ws_client, aioclient_mock, mon
       "recipeIngredient":["1 Pizza Salami","200 g Mozzarella"]}</script>"""
     aioclient_mock.get("https://rezepte.example.com/pizza", text=page)
     aioclient_mock.get("https://img.example.com/pizza.jpg", content=JPEG)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/import", "text": "https://rezepte.example.com/pizza"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/import", "text": "https://rezepte.example.com/pizza"})
     res = await client.receive_json()
     assert res["success"], res
     r = res["result"]
     assert r["name"] == "Pizza" and r["source"] == "link" and r["image"].startswith("data:image/jpeg;base64,")
     assert r["items"][0]["name"] == "Pizza Salami" and r["items"][0]["category_id"] == m.find_category("TK-Ware")
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/import", "text": "http://192.168.1.10/x"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/import", "text": "http://192.168.1.10/x"})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/recipe/import", "text": "3 Eier\n1 l Milch"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/recipe/import", "text": "3 Eier\n1 l Milch"})
     res = (await client.receive_json())["result"]
     assert [i["name"] for i in res["items"]] == ["Eier", "Milch"] and res["image"] is None
 
@@ -1303,7 +1303,7 @@ async def test_person_colors(hass, setup, hass_ws_client):
     a = m.add_group("persons", "Oma")
     b = m.add_group("persons", "Opa")
     assert a["color"].startswith("#") and a["color"] != b["color"]
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "persons", "group_id": a["id"], "color": "#123456"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "persons", "group_id": a["id"], "color": "#123456"})
     assert (await client.receive_json())["success"]
     assert m.persons[0]["color"] == "#123456"
 
@@ -1328,7 +1328,7 @@ async def test_quantity_in_name_and_units(hass, setup):
 
 def test_quantity_rules():
     """🔢 Alles gleich geschrieben: Einheiten, Kommazahlen statt Brüche, Bereiche, Einzahl/Mehrzahl."""
-    from custom_components.einkaufsliste.quantity import norm_qty, split_qty
+    from custom_components.einkaufsliste_own.quantity import norm_qty, split_qty
 
     cases = {
         "3el": "3 EL", "3 el": "3 EL", "3 El.": "3 EL", "1": "1x", "3 stk": "3x", "500gr": "500 g",
@@ -1351,9 +1351,9 @@ async def test_old_quantities_tidied_on_load(hass, hass_storage):
     """Schon gespeicherte Mengen werden beim Start einmal aufgeräumt und dauerhaft gespeichert."""
     await hass.config.async_set_time_zone(TZ)
     now = dt_util.utcnow().isoformat()
-    hass_storage["einkaufsliste.data"] = {
+    hass_storage["einkaufsliste_own.data"] = {
         "version": 1,
-        "key": "einkaufsliste.data",
+        "key": "einkaufsliste_own.data",
         "data": {
             "stores": [], "categories": [], "history": {}, "last_cleanup": now, "persons": [], "recipe_groups": [],
             "items": [{"id": "a", "name": "Milch", "store_id": None, "category_id": None, "quantity": "1",
@@ -1369,14 +1369,14 @@ async def test_old_quantities_tidied_on_load(hass, hass_storage):
     hass.config.components.update({"frontend", "lovelace"})
     entry = MockConfigEntry(domain=DOMAIN, options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7})
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url"):
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url"):
         assert await hass.config_entries.async_setup(entry.entry_id)
     m = mgr(hass)
     assert m.items[0]["quantity"] == "1x"
     assert [i["quantity"] for i in m.recipes[0]["items"]] == ["3 EL", "0,5 TL"]  # 🔀 Zucker, Salz – Reihenfolge bleibt
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=5))
     await hass.async_block_till_done()
-    saved = hass_storage["einkaufsliste.data"]["data"]
+    saved = hass_storage["einkaufsliste_own.data"]["data"]
     assert saved["items"][0]["quantity"] == "1x"
     assert sorted(i["quantity"] for i in saved["recipes"][0]["items"]) == ["0,5 TL", "3 EL"]
 
@@ -1389,26 +1389,26 @@ async def test_multiple_photos_and_catalog(hass, setup, hass_ws_client):
     item = m.add_item("Käse", note="Gouda", barcode="123")
     data = base64.b64encode(JPEG).decode()
     for n, add in ((1, False), (2, True), (3, True)):
-        await client.send_json({"id": n, "type": "einkaufsliste/photo/set", "name": "käse|gouda", "data": data, "add": add})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/photo/set", "name": "käse|gouda", "data": data, "add": add})
         assert (await client.receive_json())["success"]
     assert m.as_dict()["photo_counts"]["käse|gouda"] == 3
-    await client.send_json({"id": 4, "type": "einkaufsliste/photo/get", "name": "käse|gouda", "index": 2})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/photo/get", "name": "käse|gouda", "index": 2})
     assert (await client.receive_json())["result"]["data"].startswith("data:image/jpeg")
-    await client.send_json({"id": 5, "type": "einkaufsliste/photo/remove", "name": "käse|gouda", "index": 0})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/photo/remove", "name": "käse|gouda", "index": 0})
     assert (await client.receive_json())["success"]
     assert m.as_dict()["photo_counts"]["käse|gouda"] == 2
 
-    await client.send_json({"id": 6, "type": "einkaufsliste/products"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/products"})
     prods = (await client.receive_json())["result"]
     gouda = next(p for p in prods if p["key"] == "käse|gouda")
     assert gouda["barcodes"] == ["123"] and gouda["photos"] == 2 and gouda["open"] == 1
     tk = m.find_category("TK-Ware")
-    await client.send_json({"id": 7, "type": "einkaufsliste/product/update", "key": "käse|gouda", "note": "Alter Gouda", "category_id": tk})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/product/update", "key": "käse|gouda", "note": "Alter Gouda", "category_id": tk})
     res = await client.receive_json()
     assert res["success"], res
     assert item["note"] == "Alter Gouda" and item["category_id"] == tk
     assert "käse|alter gouda" in m.photos and m.barcodes["123"]["note"] == "Alter Gouda"
-    await client.send_json({"id": 8, "type": "einkaufsliste/product/remove", "key": "käse|alter gouda"})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/product/remove", "key": "käse|alter gouda"})
     res = await client.receive_json()
     assert res["success"] and res["result"] == {"removed": 1, "recipes": []}, res
     await hass.async_block_till_done()
@@ -1417,7 +1417,7 @@ async def test_multiple_photos_and_catalog(hass, setup, hass_ws_client):
 
 
 def test_steps_from_schema():
-    from custom_components.einkaufsliste.recipe_import import parse_html
+    from custom_components.einkaufsliste_own.recipe_import import parse_html
 
     page = """<script type="application/ld+json">{"@type":"Recipe","name":"X","recipeIngredient":["1 Ei"],
       "recipeInstructions":[{"@type":"HowToStep","text":"Ei kochen."},{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"Schälen."}]}]}</script>"""
@@ -1436,7 +1436,7 @@ async def test_proposal_change_wish(hass, setup):
 async def test_recipe_heat(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/add", "name": "Pizza",
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/add", "name": "Pizza",
                             "heat": [{"device": "Backofen", "mode": "Ober-/Unterhitze", "temp": 220, "minutes": "12", "preheat": True},
                                      {"device": "Heißluftfritteuse", "temp": None, "minutes": None}]})
     res = await client.receive_json()
@@ -1448,7 +1448,7 @@ async def test_recipe_heat(hass, setup, hass_ws_client):
     r3 = m.add_recipe("Gratin", heat=[{"device": "Backofen", "minutes": 30, "steps": [5, "3", 3, 0, 500]}, {"device": "Herd", "minutes": 5, "steps": []}, {"device": "Grill", "minutes": 2, "steps": [500]}, {"device": "Mikrowelle", "minutes": 1, "steps": 4}])
     assert r3["heat"][0]["steps"] == [3, 5] and "steps" not in r3["heat"][1] and "steps" not in r3["heat"][2] and r3["heat"][3]["steps"] == [4]
     rid = res["result"]["id"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": rid, "heat": []})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid, "heat": []})
     assert (await client.receive_json())["success"]
     assert m.recipe_by_id(rid)["heat"] == []
 
@@ -1497,22 +1497,22 @@ async def test_recipe_servings_and_overrides(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     aldi = m.add_group("stores", "Testmarkt")
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/add", "name": "Nudeln", "servings": 4,
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/add", "name": "Nudeln", "servings": 4,
                             "items": [{"name": "Nudeln", "quantity": "500 g"}, {"name": "Tomaten", "quantity": "2x"}]})
     res = await client.receive_json()
     assert res["success"] and res["result"]["servings"] == 4
     rid = res["result"]["id"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/apply", "recipe_id": rid, "items": [0, 1],
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/apply", "recipe_id": rid, "items": [0, 1],
                             "overrides": {"0": {"quantity": "750 g", "store_id": aldi["id"]}, "1": {"quantity": "3x", "store_id": ""}}})
     res = await client.receive_json()
     assert res["success"], res
     got = {i["name"]: i for i in m.items if i["recipe_id"] == rid}
     assert got["Nudeln"]["quantity"] == "750 g" and got["Nudeln"]["store_id"] == aldi["id"]
     assert got["Tomaten"]["quantity"] == "3x" and got["Tomaten"]["store_id"] is None
-    await client.send_json({"id": 3, "type": "einkaufsliste/recipe/update", "recipe_id": rid, "servings": None})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid, "servings": None})
     assert (await client.receive_json())["result"]["servings"] is None
     assert m.recipe_by_id(rid)["servings_unit"] == "persons"
-    await client.send_json({"id": 4, "type": "einkaufsliste/recipe/update", "recipe_id": rid, "servings": 1, "servings_unit": "trays"})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid, "servings": 1, "servings_unit": "trays"})
     res = (await client.receive_json())["result"]
     assert res["servings"] == 1 and res["servings_unit"] == "trays"
 
@@ -1525,7 +1525,7 @@ async def test_recipe_groups(hass, setup, hass_ws_client):
     assert names[:3] == ["Fisch", "Fleisch", "Geflügel"] and "Gebäck" in names
     fisch = m.recipe_groups[0]
     assert fisch["icon"] == "mdi:fish"
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/add", "kind": "recipe_groups", "name": "grillen", "icon": "grill"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/add", "kind": "recipe_groups", "name": "grillen", "icon": "grill"})
     grill = (await client.receive_json())["result"]
     assert grill["name"] == "Grillen" and grill["icon"] == "mdi:grill"
     r = m.add_recipe("Würstchen", [{"name": "Bratwurst"}], group=grill["id"])
@@ -1533,7 +1533,7 @@ async def test_recipe_groups(hass, setup, hass_ws_client):
     m.update_recipe(r["id"], group="gibtsnicht")
     assert r["group"] is None
     m.update_recipe(r["id"], group=grill["id"])
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/remove", "kind": "recipe_groups", "group_id": grill["id"]})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/remove", "kind": "recipe_groups", "group_id": grill["id"]})
     assert (await client.receive_json())["success"]
     assert r["group"] is None and m.recipe_by_id(r["id"]) is not None
 
@@ -1548,10 +1548,10 @@ async def test_photo_order_and_main(hass, setup, hass_ws_client):
     for _ in range(3):
         await m.async_set_photo("Käse|gouda", data, add=True)
     ids = m._photo_ids(m.photos["käse|gouda"])
-    await client.send_json({"id": 1, "type": "einkaufsliste/photo/move", "name": "Käse|Gouda", "index": 2, "to": 0})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/photo/move", "name": "Käse|Gouda", "index": 2, "to": 0})
     assert (await client.receive_json())["success"]
     assert m._photo_ids(m.photos["käse|gouda"]) == [ids[2], ids[0], ids[1]]
-    await client.send_json({"id": 2, "type": "einkaufsliste/photo/move", "name": "Käse|Gouda", "index": 0, "to": 1})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/photo/move", "name": "Käse|Gouda", "index": 0, "to": 1})
     assert (await client.receive_json())["success"]
     assert m._photo_ids(m.photos["käse|gouda"]) == [ids[0], ids[2], ids[1]]
 
@@ -1563,7 +1563,7 @@ async def test_check_and_repair(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     await m.async_check(fix=True)  # Reste anderer Tests im gemeinsamen Foto-Ordner wegräumen
-    await client.send_json({"id": 1, "type": "einkaufsliste/check"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/check"})
     res = (await client.receive_json())["result"]
     assert res["count"] == 0, res["problems"]
     netto, aldi = m.stores[0]["id"], m.stores[1]["id"]
@@ -1574,7 +1574,7 @@ async def test_check_and_repair(hass, setup, hass_ws_client):
     await m.async_set_photo("Brot", base64.b64encode(JPEG).decode())
     m._photo_path(m.photos["brot"]["id"]).unlink()
     await m.async_set_photo("rezept#gibtsnicht", base64.b64encode(JPEG).decode())
-    await client.send_json({"id": 2, "type": "einkaufsliste/check"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/check"})
     res = (await client.receive_json())["result"]
     ids = {e["id"]: e for e in res["items"]}
     assert res["fixed"] == 0
@@ -1588,7 +1588,7 @@ async def test_check_and_repair(hass, setup, hass_ws_client):
     assert ids["nocat:mehl"]["default"] == m.find_category("Vorrat & Konserven")
 
     # Nur zwei Sachen reparieren, und zwar mit eigener Wahl
-    await client.send_json({"id": 3, "type": "einkaufsliste/check", "fixes": {
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/check", "fixes": {
         f"nostore:{milk['id']}": netto,               # nicht der Vorschlag Aldi, sondern Netto
         "nocat:mehl": m.find_category("Backwaren"),     # andere Kategorie als vorgeschlagen
     }})
@@ -1599,19 +1599,19 @@ async def test_check_and_repair(hass, setup, hass_ws_client):
     assert r["group"] == "weg" and "brot" in m.photos  # nicht ausgewählt -> unverändert
 
     # Der Rest mit den Vorschlägen
-    await client.send_json({"id": 4, "type": "einkaufsliste/check", "fix": True})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/check", "fix": True})
     res = (await client.receive_json())["result"]
     assert res["fixed"] >= 3
     assert "brot" not in m.photos and "rezept#gibtsnicht" not in m.photos
     assert milk["category_id"] == m.find_category("Kühlregal & Milch")
     # Gruppe hat keinen Vorschlag -> bleibt, bis man selbst wählt
-    await client.send_json({"id": 5, "type": "einkaufsliste/check"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/check"})
     res = (await client.receive_json())["result"]
     assert [e["id"] for e in res["items"]] == [f"rgroup:{r['id']}"], res["problems"]
-    await client.send_json({"id": 6, "type": "einkaufsliste/check", "fixes": {f"rgroup:{r['id']}": ""}})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/check", "fixes": {f"rgroup:{r['id']}": ""}})
     assert (await client.receive_json())["result"]["fixed"] == 1
     assert r["group"] is None
-    await client.send_json({"id": 7, "type": "einkaufsliste/check"})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/check"})
     assert (await client.receive_json())["result"]["count"] == 0
 
 
@@ -1680,7 +1680,7 @@ async def test_update_product_store_propagation_merges_duplicate(hass, setup):
 
 async def test_unit_learned_and_catalog(hass, setup, hass_ws_client):
     """📏 Einheit pro Produkt: wird beim direkten Eintragen gemerkt, im Katalog fest einstellbar."""
-    from custom_components.einkaufsliste.quantity import apply_unit, is_bare, split_qty_ex, unit_of
+    from custom_components.einkaufsliste_own.quantity import apply_unit, is_bare, split_qty_ex, unit_of
 
     assert unit_of("2 Dosen") == "Dose" and unit_of("3x") == "x" and unit_of("etwas") is None
     assert is_bare("2") and is_bare("1,5") and not is_bare("2x") and not is_bare("2 L")
@@ -1709,7 +1709,7 @@ async def test_unit_learned_and_catalog(hass, setup, hass_ws_client):
     assert m.add_item("Milch", quantity="2")["quantity"] == "2x"
 
     # Im Katalog fest einstellen -> wird nicht mehr überschrieben
-    await client.send_json({"id": 1, "type": "einkaufsliste/product/update", "key": "wasser", "unit": "Flasche"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/product/update", "key": "wasser", "unit": "Flasche"})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"]["unit"] == "Flasche" and res["result"]["unit_fixed"] is True
@@ -1720,7 +1720,7 @@ async def test_unit_learned_and_catalog(hass, setup, hass_ws_client):
     m.update_product("wasser", note="Still")
     assert m.history_for("Wasser")["unit"] == "Flasche"
     # „automatisch“ -> wieder lernen
-    await client.send_json({"id": 2, "type": "einkaufsliste/product/update", "key": "wasser|still", "unit": None})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/product/update", "key": "wasser|still", "unit": None})
     assert (await client.receive_json())["success"]
     assert "unit" not in m.history_for("Wasser") and "unit_fixed" not in m.history_for("Wasser")
     with pytest.raises(ValueError):
@@ -1753,7 +1753,7 @@ async def test_delete_product_and_barcode(hass, setup, hass_ws_client):
     await m.async_set_photo("gewürze|paprika", base64.b64encode(JPEG).decode())
 
     # Barcode einzeln löschen – Produkt bleibt
-    await client.send_json({"id": 1, "type": "einkaufsliste/barcode/remove", "code": "222"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/barcode/remove", "code": "222"})
     assert (await client.receive_json())["success"]
     assert "222" not in m.barcodes and "111" in m.barcodes and "gewürze|paprika" in m.photos
 
@@ -1788,7 +1788,7 @@ async def test_out_of_stock_restarts_cleanup(hass, setup, hass_ws_client, freeze
     freezer.move_to(datetime(2026, 9, 15, 18, 0, tzinfo=tz()))  # Dienstag eingetragen
     milch = m.add_item("Milch")
     freezer.move_to(datetime(2026, 9, 26, 11, 0, tzinfo=tz()))  # Samstag: war aus
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/out", "item_id": milch["id"]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/out", "item_id": milch["id"]})
     assert (await client.receive_json())["success"]
     assert milch["out_at"] and not milch["checked"]
     assert m.log[-1]["a"] == "out"
@@ -1806,7 +1806,7 @@ async def test_aliases(hass, setup, hass_ws_client):
     client = await hass_ws_client(hass)
     m = mgr(hass)
     m.add_item("Taschentücher")
-    await client.send_json({"id": 1, "type": "einkaufsliste/product/update", "key": "taschentücher", "aliases": ["Tempos", " tempo ", "Taschentücher"]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/product/update", "key": "taschentücher", "aliases": ["Tempos", " tempo ", "Taschentücher"]})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"]["aliases"] == ["tempo", "tempos"]  # eigener Name wird nicht Spitzname
@@ -1844,8 +1844,8 @@ async def test_alias_never_rewrites_recipe(hass: HomeAssistant, setup) -> None:
 
 def test_convert_foreign_units():
     """⚖️ Umrechnen beim Rezept-Import: cup, oz, lb, tbsp, °F."""
-    from custom_components.einkaufsliste.convert import convert_temps
-    from custom_components.einkaufsliste.recipe_import import parse_line, parse_text
+    from custom_components.einkaufsliste_own.convert import convert_temps
+    from custom_components.einkaufsliste_own.recipe_import import parse_line, parse_text
 
     got = {line: parse_line(line)["quantity"] for line in (
         "1 cup flour", "2 cups sugar", "1 1/2 cups milk", "8 oz cheddar cheese", "1 lb ground beef",
@@ -1860,7 +1860,7 @@ def test_convert_foreign_units():
 
 def test_import_x_multiplier():
     """„1x Milch“ / „2 x Eier“: das x gehört zur Menge und bleibt nicht als „X Milch“ im Namen hängen."""
-    from custom_components.einkaufsliste.recipe_import import parse_line
+    from custom_components.einkaufsliste_own.recipe_import import parse_line
 
     assert parse_line("1x Milch") == {"name": "Milch", "quantity": "1x", "note": None}
     assert parse_line("2 x Eier")["name"] == "Eier"
@@ -1897,7 +1897,7 @@ async def test_backup_roundtrip(hass, setup, hass_client):
     m.add_item("Sicherungs-Milch", note="Bio")
     m.add_recipe("Sicherungs-Kuchen", [{"name": "Mehl", "quantity": "500 g"}])
     await m.async_set_photo("sicherungs-milch|bio", base64.b64encode(JPEG).decode())
-    resp = await client.get("/api/einkaufsliste/sicherung")
+    resp = await client.get("/api/einkaufsliste_own/sicherung")
     assert resp.status == 200 and resp.headers["Content-Type"] == "application/zip"
     backup = await resp.read()
     # alles durcheinanderbringen …
@@ -1906,13 +1906,13 @@ async def test_backup_roundtrip(hass, setup, hass_client):
     await m.async_remove_photo("sicherungs-milch|bio")
     assert "sicherungs-milch|bio" not in m.photos
     # … und zurückholen
-    resp = await client.post("/api/einkaufsliste/sicherung", data=backup)
+    resp = await client.post("/api/einkaufsliste_own/sicherung", data=backup)
     res = await resp.json()
     assert resp.status == 200, res
     assert res["photos"] == 1
     assert [i["name"] for i in m.items] == ["Sicherungs-Milch"] and m.recipes[0]["name"] == "Sicherungs-Kuchen"
     assert "sicherungs-milch|bio" in m.photos and m._photo_path(m.photos["sicherungs-milch|bio"]["id"]).exists()
-    bad = await client.post("/api/einkaufsliste/sicherung", data=b"kein zip")
+    bad = await client.post("/api/einkaufsliste_own/sicherung", data=b"kein zip")
     assert bad.status == 400
 
 
@@ -1932,7 +1932,7 @@ In der Pfanne backen.
 1 cup flour
 2 tbsp sugar
 """
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/import_file", "text": text, "filename": "kochbuch.txt"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/import_file", "text": text, "filename": "kochbuch.txt"})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"]["added"] == 2
@@ -1942,7 +1942,7 @@ In der Pfanne backen.
     assert {i["name"]: i["quantity"] for i in us["items"]} == {"Flour": "125 g", "Sugar": "2 EL"}
     # CSV – gleicher Name bekommt „(Import)“
     csv_text = "Rezept;Menge;Zutat;Notiz\nPfannkuchen;1 Prise;Salz;\nSalat;1;Gurke;Bio\n"
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/import_file", "text": csv_text, "filename": "r.csv"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/import_file", "text": csv_text, "filename": "r.csv"})
     res = (await client.receive_json())["result"]
     assert res["added"] == 2 and "Pfannkuchen (Import)" in res["names"]
     salat = next(r for r in m.recipes if r["name"] == "Salat")
@@ -1950,9 +1950,9 @@ In der Pfanne backen.
     # JSON
     import json as _json
     js = _json.dumps([{"name": "Tee", "items": ["1 Beutel Pfefferminztee"], "steps": ["Wasser kochen"]}])
-    await client.send_json({"id": 3, "type": "einkaufsliste/recipe/import_file", "text": js, "filename": "r.json"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/recipe/import_file", "text": js, "filename": "r.json"})
     assert (await client.receive_json())["result"]["added"] == 1
-    await client.send_json({"id": 4, "type": "einkaufsliste/recipe/import_file", "text": "nix", "filename": "x.txt"})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/recipe/import_file", "text": "nix", "filename": "x.txt"})
     assert not (await client.receive_json())["success"]
 
 
@@ -1962,7 +1962,7 @@ async def test_import_from_other_apps(hass, setup, hass_ws_client):
     m = mgr(hass)
     aldi = m.stores[1]["id"]
     text = "Einkauf:\n☐ Milch\n☑ Brot\n- [ ] 2 Äpfel\n- [x] Käse\n• Butter\n"
-    await client.send_json({"id": 1, "type": "einkaufsliste/import/text", "text": text, "store_id": aldi})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/import/text", "text": text, "store_id": aldi})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"] == {"added": 3, "skipped": 2}
@@ -1970,12 +1970,12 @@ async def test_import_from_other_apps(hass, setup, hass_ws_client):
 
     # HA-To-do-Liste (hier die eingebaute HA-Einkaufsliste)
     await _setup_shopping_list(hass)
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "Kaffee"}, blocking=True)
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "3 Joghurt"}, blocking=True)
-    await client.send_json({"id": 2, "type": "einkaufsliste/import/todo_lists"})
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "Kaffee"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "3 Joghurt"}, blocking=True)
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/import/todo_lists"})
     lists = (await client.receive_json())["result"]
-    assert any(x["entity_id"] == "todo.einkaufsliste" for x in lists)
-    await client.send_json({"id": 3, "type": "einkaufsliste/import/todo", "entity_id": "todo.einkaufsliste"})
+    assert any(x["entity_id"] == "todo.einkaufsliste_own" for x in lists)
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/import/todo", "entity_id": "todo.einkaufsliste_own"})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"]["added"] == 2
@@ -1995,7 +1995,7 @@ async def test_english_defaults(hass: HomeAssistant, setup) -> None:
     assert cat[m.guess_category("Toilet paper")] == "Household"
     item = m.add_item("Tomatoes 2 cans", store_id=m.stores[0]["id"])
     assert (item["name"], item["quantity"]) == ("Tomatoes", "2 Dosen")
-    from custom_components.einkaufsliste.quantity import norm_qty
+    from custom_components.einkaufsliste_own.quantity import norm_qty
     assert norm_qty("3 tbsp") == "3 EL"
 
 
@@ -2003,27 +2003,27 @@ async def test_more_sensors(hass: HomeAssistant, setup) -> None:
     """📊 Sensor pro Geschäft, Ja/Nein „Etwas zu kaufen“ und „Zuletzt eingetragen“."""
     m = mgr(hass)
     aldi = next(s for s in m.stores if s["name"] == "Aldi")
-    assert hass.states.get("binary_sensor.einkaufsliste_etwas_zu_kaufen").state == "off"
-    assert hass.states.get("sensor.einkaufsliste_aldi").state == "0"
+    assert hass.states.get("binary_sensor.einkaufsliste_eigene_version_etwas_zu_kaufen").state == "off"
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_aldi").state == "0"
     with m.acting("Anna", None, "card"):
         m.add_item("Milch", store_id=aldi["id"], quantity="2 L", note="Laktosefrei")
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_aldi")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_aldi")
     assert st.state == "1" and st.attributes["artikel"] == ["2 L Milch · Laktosefrei"]
-    assert hass.states.get("binary_sensor.einkaufsliste_etwas_zu_kaufen").state == "on"
-    last = hass.states.get("sensor.einkaufsliste_zuletzt_eingetragen")
+    assert hass.states.get("binary_sensor.einkaufsliste_eigene_version_etwas_zu_kaufen").state == "on"
+    last = hass.states.get("sensor.einkaufsliste_eigene_version_zuletzt_eingetragen")
     assert last.state == "Milch"
     assert last.attributes["von"] == "Anna" and last.attributes["geschaeft"] == "Aldi" and last.attributes["menge"] == "2 L"
     # 🛍️ Abhaken: Ereignis + Sensor „zuletzt gekauft“
     bought: list = []
-    hass.bus.async_listen("einkaufsliste_item_bought", lambda ev: bought.append(ev.data))
-    assert hass.states.get("sensor.einkaufsliste_zuletzt_gekauft").state == "unknown"
+    hass.bus.async_listen("einkaufsliste_own_item_bought", lambda ev: bought.append(ev.data))
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_zuletzt_gekauft").state == "unknown"
     milch = next(i for i in m.items if i["name"] == "Milch")
     with m.acting("Berta", None, "card"):
         m.set_checked(milch["id"], True, by="Berta")
     await hass.async_block_till_done()
     assert len(bought) == 1 and bought[0]["name"] == "Milch" and bought[0]["bought_by"] == "Berta" and bought[0]["store"] == "Aldi"
-    gk = hass.states.get("sensor.einkaufsliste_zuletzt_gekauft")
+    gk = hass.states.get("sensor.einkaufsliste_eigene_version_zuletzt_gekauft")
     assert gk.state == "Milch" and gk.attributes["von"] == "Berta" and gk.attributes["geschaeft"] == "Aldi"
     with m.acting("Berta", None, "card"):
         m.set_checked(milch["id"], False, undo=True)  # Rückgängig löst nichts aus
@@ -2032,10 +2032,10 @@ async def test_more_sensors(hass: HomeAssistant, setup) -> None:
     # neues Geschäft -> neuer Sensor, gelöscht -> weg
     kl = m.add_group("stores", "Kaufland")
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kaufland").state == "0"
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kaufland").state == "0"
     m.remove_group("stores", kl["id"])
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kaufland") is None
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kaufland") is None
 
 
 async def test_store_sensor_offers_attribute(hass: HomeAssistant, setup) -> None:
@@ -2045,7 +2045,7 @@ async def test_store_sensor_offers_attribute(hass: HomeAssistant, setup) -> None
     m.add_item("Milch", store_id=aldi["id"], quantity="2 L")
     m.take_offer({"p": 1.99, "from": "2099-01-05", "to": "2099-01-10", "r": "Aldi", "d": "Dinkelbrötchen"}, name="Gibtsnicht", store_id=aldi["id"])
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_aldi")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_aldi")
     assert st.state == "2" and "2 L Milch" in st.attributes["artikel"] and any("Dinkelbrötchen" in x for x in st.attributes["artikel"])
     assert st.attributes["angebote"] == [{"artikel": "Dinkelbrötchen", "preis": 1.99, "ab": "2099-01-05", "bis": "2099-01-10", "haendler": "Aldi", "waehrung": "EUR"}]
 
@@ -2056,16 +2056,16 @@ async def test_pin_typos_and_brackets(hass: HomeAssistant, setup, hass_ws_client
     client = await hass_ws_client(hass)
     # PIN
     assert m.as_dict()["settings"]["pin"] is False
-    await client.send_json({"id": 1, "type": "einkaufsliste/pin/set", "pin": "12a4"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/pin/set", "pin": "12a4"})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/pin/set", "pin": "2310"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/pin/set", "pin": "2310"})
     assert (await client.receive_json())["success"]
     assert m.as_dict()["settings"]["pin"] is True and "2310" not in (m.pin_hash or "")
-    await client.send_json({"id": 3, "type": "einkaufsliste/pin/check", "pin": "0000"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/pin/check", "pin": "0000"})
     assert (await client.receive_json())["result"] == {"ok": False}
-    await client.send_json({"id": 4, "type": "einkaufsliste/pin/check", "pin": "2310"})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/pin/check", "pin": "2310"})
     assert (await client.receive_json())["result"] == {"ok": True}
-    await client.send_json({"id": 5, "type": "einkaufsliste/pin/set", "pin": "9999", "old": "1111"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/pin/set", "pin": "9999", "old": "1111"})
     assert not (await client.receive_json())["success"]
     m.clear_pin()
     assert m.as_dict()["settings"]["pin"] is False
@@ -2088,36 +2088,36 @@ async def test_pin_typos_and_brackets(hass: HomeAssistant, setup, hass_ws_client
 async def test_offline_app_pages(hass: HomeAssistant, setup, hass_client_no_auth) -> None:
     """📱 Die Offline-App ist ohne Anmeldung erreichbar (enthält keine Daten), mit Offline-Speicher."""
     client = await hass_client_no_auth()
-    r = await client.get("/einkaufsliste/app/")
+    r = await client.get("/einkaufsliste_own/app/")
     assert r.status == 200 and "text/html" in r.headers["Content-Type"]
     body = await r.text()
     assert "__EL_VERSION__" not in body and "/auth/authorize" in body
-    r = await client.get("/einkaufsliste/app/sw.js")
-    assert r.status == 200 and r.headers.get("Service-Worker-Allowed") == "/einkaufsliste/app/"
+    r = await client.get("/einkaufsliste_own/app/sw.js")
+    assert r.status == 200 and r.headers.get("Service-Worker-Allowed") == "/einkaufsliste_own/app/"
     assert "el-queue" in await r.text()  # 🔄 im Hintergrund nachschicken
-    r = await client.get("/einkaufsliste/app/manifest.webmanifest")
+    r = await client.get("/einkaufsliste_own/app/manifest.webmanifest")
     man = await r.json()
-    assert r.status == 200 and man["start_url"] == "/einkaufsliste/app/"
+    assert r.status == 200 and man["start_url"] == "/einkaufsliste_own/app/"
     assert [x["url"].split("=")[-1] for x in man["shortcuts"]] == ["add", "shop", "scan"]  # 📱 Schnellmenü
-    r = await client.get("/einkaufsliste/app/../manifest.json")
+    r = await client.get("/einkaufsliste_own/app/../manifest.json")
     assert r.status == 404
-    r = await client.get("/einkaufsliste/app", allow_redirects=False)
-    assert r.status == 302 and r.headers["Location"] == "/einkaufsliste/app/"
-    # 📁 alles unter /einkaufsliste/ (Reverse Proxy: /einkaufsliste/*, /auth/*, /api/* reichen) – der alte Pfad bleibt für Dashboards
-    body = await (await client.get("/einkaufsliste/app/")).text()
-    assert "/einkaufsliste/files/einkaufsliste-card.js" in body and "/einkaufsliste_files/" not in body
+    r = await client.get("/einkaufsliste_own/app", allow_redirects=False)
+    assert r.status == 302 and r.headers["Location"] == "/einkaufsliste_own/app/"
+    # 📁 alles unter /einkaufsliste_own/ (Reverse Proxy: /einkaufsliste_own/*, /auth/*, /api/* reichen) – der alte Pfad bleibt für Dashboards
+    body = await (await client.get("/einkaufsliste_own/app/")).text()
+    assert "/einkaufsliste_own/files/einkaufsliste-own-card.js" in body and "/einkaufsliste_own_files/" not in body
     assert "/auth/login_flow" in body  # 🔑 eigene Anmeldung, ohne die HA-Anmeldeseite
-    sw = await (await client.get("/einkaufsliste/app/sw.js")).text()
-    assert "/einkaufsliste_files/einkaufsliste" not in sw and "/einkaufsliste/files/einkaufsliste-card.js" in sw
-    for path in ("/einkaufsliste/files/einkaufsliste-card.js", "/einkaufsliste_files/einkaufsliste-card.js", "/einkaufsliste/files/einkaufsliste-en.json"):
+    sw = await (await client.get("/einkaufsliste_own/app/sw.js")).text()
+    assert "/einkaufsliste_own_files/einkaufsliste_own" not in sw and "/einkaufsliste_own/files/einkaufsliste-own-card.js" in sw
+    for path in ("/einkaufsliste_own/files/einkaufsliste-own-card.js", "/einkaufsliste_own_files/einkaufsliste-own-card.js", "/einkaufsliste_own/files/einkaufsliste-own-en.json"):
         r = await client.get(path)
         assert r.status == 200, path
-    r = await client.get("/einkaufsliste/app/icons.json")
+    r = await client.get("/einkaufsliste_own/app/icons.json")
     assert r.status == 200
     icons = await r.json()
     assert "cart" in icons and icons["cart"].startswith("M")
-    assert "einkaufsliste-card.js" in body  # 📱 in der App steckt dieselbe Karte
-    r = await client.get("/einkaufsliste/app/zxing.min.js")  # 📷 Barcode-Leser für Handys ohne eingebauten
+    assert "einkaufsliste-own-card.js" in body  # 📱 in der App steckt dieselbe Karte
+    r = await client.get("/einkaufsliste_own/app/zxing.min.js")  # 📷 Barcode-Leser für Handys ohne eingebauten
     assert r.status == 200 and "javascript" in r.headers["Content-Type"]
     assert "MultiFormatReader" in await r.text()
     assert "bar_code/scan" in body and "hasBarCodeScanner" in body  # 📷 Kamera-Scanner in der App
@@ -2125,7 +2125,7 @@ async def test_offline_app_pages(hass: HomeAssistant, setup, hass_client_no_auth
 
 async def test_scanned_stores_private_labels(hass: HomeAssistant, setup) -> None:
     """📷 Neu gescannt im Katalog, 🏪 mehrere Geschäfte pro Produkt, 🏷️ Eigenmarken."""
-    from custom_components.einkaufsliste.barcode import private_label_store
+    from custom_components.einkaufsliste_own.barcode import private_label_store
     m = mgr(hass)
     aldi = next(s for s in m.stores if s["name"] == "Aldi")
     netto = next(s for s in m.stores if s["name"] == "Netto")
@@ -2188,46 +2188,46 @@ async def test_zones_mascot_todo_sync(hass: HomeAssistant, setup, hass_ws_client
 
     # 🛒😊 Maskottchen
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/mascot/set", "on": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/mascot/set", "on": True})
     assert (await client.receive_json())["success"]
     assert m.as_dict()["settings"]["mascot"] is True
 
     # 🔁 To-do-Liste (hier die eingebaute HA-Einkaufsliste)
     await _setup_shopping_list(hass)
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "Kaffee"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "Kaffee"}, blocking=True)
     netto = next(s for s in m.stores if s["name"] == "Netto")
-    await client.send_json({"id": 2, "type": "einkaufsliste/todo_sync/set", "entity_id": "todo.einkaufsliste", "store_id": netto["id"]})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/todo_sync/set", "entity_id": "todo.einkaufsliste_own", "store_id": netto["id"]})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
     kaffee = next(i for i in m.items if i["name"] == "Kaffee")
     assert kaffee["store_id"] == netto["id"] and not kaffee["checked"]
-    assert hass.states.get("todo.einkaufsliste").state == "0"  # dort gelöscht
+    assert hass.states.get("todo.einkaufsliste_own").state == "0"  # dort gelöscht
     # später Gesagtes kommt von selbst
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "2 Milch"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "2 Milch"}, blocking=True)
     await hass.async_block_till_done()
     milch = next(i for i in m.items if i["name"] == "Milch")
     assert milch["quantity"] == "2x" and milch["store_id"] == netto["id"]
-    assert hass.states.get("todo.einkaufsliste").state == "0"
+    assert hass.states.get("todo.einkaufsliste_own").state == "0"
     info = m.as_dict()["settings"]["todo_syncs"][0]
-    assert info["entity_id"] == "todo.einkaufsliste" and info["count"] == 2 and info["ok"]
+    assert info["entity_id"] == "todo.einkaufsliste_own" and info["count"] == 2 and info["ok"]
     assert m.log[-1]["v"] == "sync"
     # ausschalten
-    await client.send_json({"id": 3, "type": "einkaufsliste/todo_sync/set", "entity_id": None})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/todo_sync/set", "entity_id": None})
     assert (await client.receive_json())["success"]
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "Tee"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "Tee"}, blocking=True)
     await hass.async_block_till_done()
     assert not any(i["name"] == "Tee" for i in m.items)
     assert m.as_dict()["settings"]["todo_syncs"] == []
 
     # 🏷️ Beschriftungen unter den Icons (für alle)
     assert m.as_dict()["settings"]["labels"] is False
-    await client.send_json({"id": 90, "type": "einkaufsliste/labels/set", "on": True})
+    await client.send_json({"id": 90, "type": "einkaufsliste_own/labels/set", "on": True})
     assert (await client.receive_json())["success"]
     assert m.as_dict()["settings"]["labels"] is True
 
 async def test_mail_import_and_store_icon(hass: HomeAssistant, setup, hass_ws_client) -> None:
     """📧 Produkte per E-Mail (IMAP-Ereignis) und 🏪 Geschäfts-Icon leer = automatisch."""
-    from custom_components.einkaufsliste.mail_import import mail_text
+    from custom_components.einkaufsliste_own.mail_import import mail_text
     m = mgr(hass)
     assert mail_text("Milch\n6 Eier\n\n> alt\n-- \nMax\nSignatur") == "Milch\n6 Eier"
     assert mail_text("<html><body><div>Brot</div><div>Käse &amp; Wurst</div></body></html>") == "Brot\nKäse & Wurst"
@@ -2235,12 +2235,12 @@ async def test_mail_import_and_store_icon(hass: HomeAssistant, setup, hass_ws_cl
     imap = MockConfigEntry(domain="imap", title="liste@example.com")
     imap.add_to_hass(hass)
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/mail/sources"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/mail/sources"})
     assert (await client.receive_json())["result"] == [{"entry_id": imap.entry_id, "name": "liste@example.com"}]
-    await client.send_json({"id": 2, "type": "einkaufsliste/mail/set", "entry_id": imap.entry_id, "senders": []})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/mail/set", "entry_id": imap.entry_id, "senders": []})
     assert not (await client.receive_json())["success"]  # ohne Absender geht's nicht
     aldi = next(s for s in m.stores if s["name"] == "Aldi")
-    await client.send_json({"id": 3, "type": "einkaufsliste/mail/set", "entry_id": imap.entry_id, "store_id": aldi["id"],
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/mail/set", "entry_id": imap.entry_id, "store_id": aldi["id"],
                             "senders": ["Papa@Example.com, oma@example.com"]})
     assert (await client.receive_json())["success"]
     assert m.mail_import["senders"] == ["papa@example.com", "oma@example.com"]
@@ -2258,7 +2258,7 @@ async def test_mail_import_and_store_icon(hass: HomeAssistant, setup, hass_ws_cl
     await hass.async_block_till_done()
     assert len(m.items) == n
     assert m.as_dict()["settings"]["mail_import"]["count"] == 2
-    await client.send_json({"id": 4, "type": "einkaufsliste/mail/set", "entry_id": None})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/mail/set", "entry_id": None})
     assert (await client.receive_json())["success"] and m.mail_import is None
     # 🏪 Icon leer = automatisch
     m.update_group("stores", aldi["id"], icon="baguette")
@@ -2310,7 +2310,7 @@ async def test_todo_sync_keep_and_full(hass: HomeAssistant, setup) -> None:
     from homeassistant.util import dt as dt_util
     m = mgr(hass)
     await _setup_shopping_list(hass)
-    ent = "todo.einkaufsliste"
+    ent = "todo.einkaufsliste_own"
 
     async def todo():
         r = await hass.services.async_call("todo", "get_items", {"entity_id": ent}, blocking=True, return_response=True)
@@ -2374,7 +2374,7 @@ async def test_move_from_anywhere_relocates(hass: HomeAssistant, setup) -> None:
 async def test_mail_glued_text_and_fetch_part(hass: HomeAssistant, setup) -> None:
     """📧 Mail ohne Zeilenumbrüche (Samsung-Mail): Teil selbst holen, Gruß/Signatur weg, „Netto: Milch, Brot“."""
     import base64
-    from custom_components.einkaufsliste.mail_import import mail_groups, mail_text
+    from custom_components.einkaufsliste_own.mail_import import mail_groups, mail_text
     m = mgr(hass)
     netto = next(s for s in m.stores if s["name"] == "Netto")
     dm = next(s for s in m.stores if s["name"] == "DM")
@@ -2411,7 +2411,7 @@ async def test_product_remove_logs_user(hass: HomeAssistant, setup, hass_ws_clie
     m = mgr(hass)
     m.add_item("Gurke")
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/product/remove", "key": "gurke"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/product/remove", "key": "gurke"})
     assert (await client.receive_json())["success"]
     entry = next(e for e in reversed(m.log) if e["a"] == "remove" and e["n"] == "Gurke")
     assert entry["w"]  # ein Name, nicht leer
@@ -2442,8 +2442,8 @@ async def test_missed_ignores_anywhere_and_hide(hass: HomeAssistant, setup) -> N
 async def test_data_files_brands_and_dictionary(hass: HomeAssistant, setup, tmp_path) -> None:
     """🏷️📖 Eigenmarken und Kategorie-Wörterbuch kommen aus data/*.json – nach Land, ohne Python ergänzbar."""
     import json
-    from custom_components.einkaufsliste import barcode
-    from custom_components.einkaufsliste.categories import load_dictionary
+    from custom_components.einkaufsliste_own import barcode
+    from custom_components.einkaufsliste_own.categories import load_dictionary
     assert "milsani" in barcode.private_labels("DE")["aldi"]
     assert "balea" in barcode.private_labels(None)["dm"]  # unbekanntes Land -> alle zusammen
     f = tmp_path / "eigenmarken.json"
@@ -2466,11 +2466,11 @@ async def test_store_cat_order(hass: HomeAssistant, setup, hass_ws_client) -> No
     ids = [c["id"] for c in m.categories]
     assert m.store_by_id(aldi).get("cat_order") is None
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi,
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi,
                             "cat_order": [ids[1], ids[0], "gibtsnicht", ids[1]]})
     assert (await client.receive_json())["success"]
     assert m.store_by_id(aldi)["cat_order"] == [ids[1], ids[0]]
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "cat_order": None})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "cat_order": None})
     assert (await client.receive_json())["success"]
     assert m.store_by_id(aldi)["cat_order"] is None
 
@@ -2478,23 +2478,23 @@ async def test_store_cat_order(hass: HomeAssistant, setup, hass_ws_client) -> No
 
 async def test_recipe_import_blocks_home_network(hass, setup, hass_ws_client, aioclient_mock, monkeypatch):
     """🔒 Rezept-Link: kein Heimnetz – weder direkt, noch per Umleitung, Bild oder Namen mit privater IP."""
-    from custom_components.einkaufsliste import recipe_import
+    from custom_components.einkaufsliste_own import recipe_import
     ips = {"rezepte.example.com": ["93.184.216.34"], "boese.example.com": ["192.168.1.10"], "img.example.com": ["93.184.216.35"]}
     monkeypatch.setattr(recipe_import, "_resolve", lambda host, port: ips.get(host, ["10.0.0.1"]))
     client = await hass_ws_client(hass)
     for n, url in enumerate(["http://192.168.1.1/x", "http://router/x", "http://[::ffff:127.0.0.1]/x", "https://boese.example.com/x"], 1):
-        await client.send_json({"id": n, "type": "einkaufsliste/recipe/import", "text": url})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/recipe/import", "text": url})
         assert not (await client.receive_json())["success"], url
     # Umleitung ins Heimnetz wird nicht verfolgt
     aioclient_mock.get("https://rezepte.example.com/weiter", status=302, headers={"Location": "http://192.168.1.1/admin"})
-    await client.send_json({"id": 10, "type": "einkaufsliste/recipe/import", "text": "https://rezepte.example.com/weiter"})
+    await client.send_json({"id": 10, "type": "einkaufsliste_own/recipe/import", "text": "https://rezepte.example.com/weiter"})
     assert not (await client.receive_json())["success"]
     assert not any("192.168" in str(c[1]) for c in aioclient_mock.mock_calls)
     # Rezeptbild aus dem Heimnetz wird nicht geladen, das Rezept selbst schon
     page = """<script type="application/ld+json">{"@type":"Recipe","name":"Suppe","image":"https://boese.example.com/bild.jpg",
       "recipeIngredient":["1 Karotte"]}</script>"""
     aioclient_mock.get("https://rezepte.example.com/suppe", text=page)
-    await client.send_json({"id": 11, "type": "einkaufsliste/recipe/import", "text": "https://rezepte.example.com/suppe"})
+    await client.send_json({"id": 11, "type": "einkaufsliste_own/recipe/import", "text": "https://rezepte.example.com/suppe"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["image"] is None
     assert not any("boese" in str(c[1]) for c in aioclient_mock.mock_calls)
@@ -2503,9 +2503,9 @@ async def test_recipe_import_blocks_home_network(hass, setup, hass_ws_client, ai
 async def test_mail_and_sync_admin_only(hass: HomeAssistant, setup, hass_ws_client, hass_read_only_access_token) -> None:
     """🔒 E-Mail- und To-do-Abgleich einstellen dürfen nur Admins."""
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    for n, msg in enumerate([{"type": "einkaufsliste/mail/set", "entry_id": None},
-                             {"type": "einkaufsliste/mail/sources"},
-                             {"type": "einkaufsliste/todo_sync/set", "entity_id": "todo.x"}], 1):
+    for n, msg in enumerate([{"type": "einkaufsliste_own/mail/set", "entry_id": None},
+                             {"type": "einkaufsliste_own/mail/sources"},
+                             {"type": "einkaufsliste_own/todo_sync/set", "entity_id": "todo.x"}], 1):
         await client.send_json({"id": n, **msg})
         res = await client.receive_json()
         assert not res["success"] and res["error"]["code"] == "unauthorized", msg
@@ -2533,7 +2533,7 @@ async def test_move_to_anywhere_and_check_at_store(hass: HomeAssistant, setup) -
 
 async def test_offers_marktguru(hass: HomeAssistant, setup, aioclient_mock) -> None:
     """🏷️ Angebote: Schlüssel von der Webseite holen (nicht im Code), passende Angebote zu offenen Artikeln."""
-    from custom_components.einkaufsliste import offers as mod
+    from custom_components.einkaufsliste_own import offers as mod
     m = mgr(hass)
     aldi = m.find_store("Aldi")
     assert mod.key_candidates('headers:{"x-apikey":"ABCDEFGHIJKLMNOP"}') == ["ABCDEFGHIJKLMNOP"]
@@ -2551,7 +2551,7 @@ async def test_offers_marktguru(hass: HomeAssistant, setup, aioclient_mock) -> N
              "description": "", "unit": {"shortName": "g"}, "volume": 250}
     other = {**offer, "id": 8, "price": 0.99, "advertisers": [{"name": "Lidl"}]}
     aioclient_mock.get("https://api.marktguru.de/api/v1/offers/search", json={"results": [offer, other]})
-    with patch("custom_components.einkaufsliste.offers.asyncio.sleep"):
+    with patch("custom_components.einkaufsliste_own.offers.asyncio.sleep"):
         m.set_offers(True, "48565", [aldi], 6)
         assert m.as_dict()["settings"]["offers"]["enabled"] and "key" not in m.as_dict()["settings"]["offers"]
         res = await m.offers.run()
@@ -2565,7 +2565,7 @@ async def test_offers_marktguru(hass: HomeAssistant, setup, aioclient_mock) -> N
 
 async def test_offer_photo_is_taken_along(hass: HomeAssistant, setup, aioclient_mock) -> None:
     """📸 Angebot übernehmen: das Foto des Angebots wird Produktfoto – nur von Marktguru, nie über ein eigenes Foto drüber."""
-    from custom_components.einkaufsliste.offers import async_offer_photo
+    from custom_components.einkaufsliste_own.offers import async_offer_photo
     m = mgr(hass)
     raw = b"RIFF" + (24).to_bytes(4, "little") + b"WEBP" + b"VP8 " + b"\x00" * 16
     url = "https://cdn.marktguru.de/api/v1/offers/7/images/default/0/medium.webp"
@@ -2703,7 +2703,7 @@ async def test_error_log(hass: HomeAssistant, setup) -> None:
 
 async def test_import_table_csv(hass: HomeAssistant, setup) -> None:
     """🔁 Import aus CSV/TSV-Exporten (Beispieldaten, keine echten Bring!/AnyList-Exporte)."""
-    from custom_components.einkaufsliste.transfer import import_text
+    from custom_components.einkaufsliste_own.transfer import import_text
     m = mgr(hass)
     csv_text = "Name,Menge,Notiz,Erledigt\nMilch,2 l,Bio,\nBrot,,,ja\nÄpfel,1 kg,,nein\n"
     assert import_text(m, csv_text) == {"added": 2, "skipped": 1}
@@ -2728,7 +2728,7 @@ async def test_merge_products(hass: HomeAssistant, setup) -> None:
 
 
 async def test_photo_keys(hass: HomeAssistant, setup) -> None:
-    from custom_components.einkaufsliste.manager import recipe_step_photo_key, purchase_photo_key
+    from custom_components.einkaufsliste_own.manager import recipe_step_photo_key, purchase_photo_key
     assert recipe_step_photo_key("abc", 2) == "rezept#abc#s2"
     assert purchase_photo_key("p1") == "bon#p1"
 
@@ -2749,7 +2749,7 @@ async def test_health_summary(hass: HomeAssistant, setup) -> None:
     m.log_error("x", "kaputt")
     res = await m.async_health()
     assert res["fehler_24h"] == 1 and res["level"] != "ok"
-    state = hass.states.get("sensor.einkaufsliste_gesundheit")
+    state = hass.states.get("sensor.einkaufsliste_eigene_version_gesundheit")
     assert state is not None
 
 
@@ -2762,7 +2762,7 @@ async def test_spend_auto_option(hass: HomeAssistant, setup) -> None:
 
 async def test_import_text_by_store(hass: HomeAssistant, setup) -> None:
     """📸 Zettel mit Geschäfts-Überschriften."""
-    from custom_components.einkaufsliste.transfer import import_text_by_store
+    from custom_components.einkaufsliste_own.transfer import import_text_by_store
     m = mgr(hass)
     aldi, netto = m.find_store("Aldi"), m.find_store("Netto")
     res = import_text_by_store(m, "Aldi\nMilch\nBrot\nNetto:\nEier\nDM: Zahnpasta, Seife\nButter", netto)
@@ -2804,7 +2804,7 @@ async def test_auto_shop_setting(hass: HomeAssistant, setup) -> None:
 
 
 def test_photo_complete_checks() -> None:
-    from custom_components.einkaufsliste.netutil import photo_complete
+    from custom_components.einkaufsliste_own.netutil import photo_complete
 
     full = b"\xff\xd8\xff\xe0" + b"x" * 500 + b"\xff\xd9"
     assert photo_complete(full)
@@ -2817,7 +2817,7 @@ def test_photo_complete_checks() -> None:
 
 
 async def test_read_limited_reads_all_chunks() -> None:
-    from custom_components.einkaufsliste.netutil import read_limited
+    from custom_components.einkaufsliste_own.netutil import read_limited
 
     class Stream:
         def __init__(self, parts):
@@ -2850,7 +2850,7 @@ async def test_photo_search_by_name(hass, setup, hass_ws_client, aioclient_mock)
     aioclient_mock.get(base + "1/front.200.jpg", content=JPEG)
     aioclient_mock.get(base + "4/front.400.jpg", content=JPEG)
     aioclient_mock.get(base + "1/front.400.jpg", content=JPEG)
-    await client.send_json({"id": 1, "type": "einkaufsliste/photo/search", "query": "Brezel"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/photo/search", "query": "Brezel"})
     res = await client.receive_json()
     assert res["success"], res
     found = res["result"]["results"]
@@ -2859,27 +2859,27 @@ async def test_photo_search_by_name(hass, setup, hass_ws_client, aioclient_mock)
     assert res["result"]["reached"] is True
 
     # zu kurz
-    await client.send_json({"id": 2, "type": "einkaufsliste/photo/search", "query": "B"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/photo/search", "query": "B"})
     assert not (await client.receive_json())["success"]
 
     # übernehmen: kommt zum Produkt (ohne Barcode), zweites Foto kommt DAZU
-    await client.send_json({"id": 3, "type": "einkaufsliste/photo/take", "name": "Brezel", "url": found[1]["url"]})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/photo/take", "name": "Brezel", "url": found[1]["url"]})
     res = await client.receive_json()
     assert res["success"] and res["result"]["count"] == 1
     first = m.photos["brezel"]["id"]
-    await client.send_json({"id": 4, "type": "einkaufsliste/photo/take", "name": "Brezel", "url": found[0]["url"]})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/photo/take", "name": "Brezel", "url": found[0]["url"]})
     assert (await client.receive_json())["result"]["count"] == 2
     assert m.photos["brezel"]["id"] == first  # das erste bleibt Hauptfoto
 
     # fremde Adresse wird nicht geladen
-    await client.send_json({"id": 5, "type": "einkaufsliste/photo/take", "name": "Brezel", "url": "https://evil.example.com/x.jpg"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/photo/take", "name": "Brezel", "url": "https://evil.example.com/x.jpg"})
     assert not (await client.receive_json())["success"]
 
     # 🔒 Datenschutz an: keine Suche, kein Laden
     m.privacy = True
-    await client.send_json({"id": 6, "type": "einkaufsliste/photo/search", "query": "Brezel"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/photo/search", "query": "Brezel"})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 7, "type": "einkaufsliste/photo/take", "name": "Brezel", "url": found[0]["url"]})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/photo/take", "name": "Brezel", "url": found[0]["url"]})
     assert not (await client.receive_json())["success"]
     m.privacy = False
 
@@ -2888,7 +2888,7 @@ async def test_photo_search_by_name(hass, setup, hass_ws_client, aioclient_mock)
     aioclient_mock.get("https://search.openfoodfacts.org/search", status=503)
     for db in ("openfoodfacts", "openbeautyfacts", "openproductsfacts"):
         aioclient_mock.get(f"https://world.{db}.org/cgi/search.pl", status=503)
-    await client.send_json({"id": 8, "type": "einkaufsliste/photo/search", "query": "Brezel"})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/photo/search", "query": "Brezel"})
     res = await client.receive_json()
     assert res["success"] and res["result"] == {"results": [], "reached": False}
 
@@ -2907,7 +2907,7 @@ async def test_cut_photos_found_and_refreshed(hass: HomeAssistant, setup, monkey
     res = await m.async_check()
     assert any(f["id"] == "photo_cut:wraps" for f in res["items"])
     # Neu holen: Download vortäuschen
-    import custom_components.einkaufsliste.barcode as bc
+    import custom_components.einkaufsliste_own.barcode as bc
 
     async def fake(hass_, code):
         return full
@@ -2928,7 +2928,7 @@ async def test_refresh_all_photos_only_missing(hass: HomeAssistant, setup, monke
     """🔄 „Alle Fotos neu holen“: nur fehlende/abgeschnittene Fotos, ganze bleiben, nichts kommt doppelt."""
     import base64
 
-    import custom_components.einkaufsliste.barcode as bc
+    import custom_components.einkaufsliste_own.barcode as bc
 
     m = mgr(hass)
     full = b"\xff\xd8\xff\xe0" + b"y" * 500 + b"\xff\xd9"
@@ -3055,7 +3055,7 @@ async def test_refresh_all_replaces_db_photo_keeps_own(hass: HomeAssistant, setu
     """🔄 „Alle Fotos neu holen“ (replace): Datenbank-Foto wird ersetzt, eigene Fotos bleiben, gleiches Foto = unverändert."""
     import base64
 
-    import custom_components.einkaufsliste.barcode as bc
+    import custom_components.einkaufsliste_own.barcode as bc
 
     m = mgr(hass)
     old = b"\xff\xd8\xff\xe0" + b"o" * 400 + b"\xff\xd9"
@@ -3224,7 +3224,7 @@ async def test_todo_sync_long_text_truncated_and_failed_not_deleted(hass, setup)
 
 
 def test_mail_text_is_capped():
-    from custom_components.einkaufsliste.mail_import import MAX_MAIL_CHARS, mail_text
+    from custom_components.einkaufsliste_own.mail_import import MAX_MAIL_CHARS, mail_text
     text = "Milch\n" + "x\n" * MAX_MAIL_CHARS
     assert len(mail_text(text).split("\n")) <= 60
 
@@ -3269,7 +3269,7 @@ async def test_refresh_replace_removes_identical_duplicates(hass: HomeAssistant,
     """Gleiches Datenbank-Foto mehrfach (alter Fehler) -> beim Neuholen bleibt nur eines, eigenes Foto bleibt."""
     import base64
 
-    import custom_components.einkaufsliste.barcode as bc
+    import custom_components.einkaufsliste_own.barcode as bc
 
     m = mgr(hass)
     db = b"\xff\xd8\xff\xe0" + b"d" * 400 + b"\xff\xd9"
@@ -3373,7 +3373,7 @@ async def test_own_note_per_variant(hass: HomeAssistant, setup) -> None:
 
 async def test_auto_photo_follows_rename(hass: HomeAssistant, setup, monkeypatch) -> None:
     """📸 Wird das Produkt während des Foto-Downloads umbenannt, landet das Foto beim neuen – kein Geister-Produkt."""
-    import custom_components.einkaufsliste.barcode as bc
+    import custom_components.einkaufsliste_own.barcode as bc
 
     m = mgr(hass)
     m.add_item("Cornflakes", note="Nougat Bitu")
@@ -3482,8 +3482,8 @@ async def test_old_notes_to_own_notes_no_clash(hass: HomeAssistant, setup) -> No
 
 async def test_offers_alt_type(hass: HomeAssistant, setup) -> None:
     """🔀 Barcode-Artikel ohne eigenes Angebot: Angebote für den Typ („Proteinriegel“), höchstens 4, als „Andere Marke“."""
-    from custom_components.einkaufsliste import barcode as bc
-    from custom_components.einkaufsliste import offers as mod
+    from custom_components.einkaufsliste_own import barcode as bc
+    from custom_components.einkaufsliste_own import offers as mod
     assert bc.product_type({"generic_name_de": "Proteinriegel"}, "Erdbeer Max Balance") == "Proteinriegel"
     assert bc.product_type({"categories_tags": ["en:snacks", "de:protein-riegel"]}) == "protein riegel"
     assert bc.product_type({"generic_name_de": "Erdbeer Max Balance"}, "Erdbeer Max Balance") is None
@@ -3499,9 +3499,9 @@ async def test_offers_alt_type(hass: HomeAssistant, setup) -> None:
 
     async def fake_type(hass_, code, name=None):
         return "Proteinriegel"
-    with patch("custom_components.einkaufsliste.offers.asyncio.sleep"), \
+    with patch("custom_components.einkaufsliste_own.offers.asyncio.sleep"), \
          patch.object(mod.Offers, "_search", side_effect=fake_search), \
-         patch("custom_components.einkaufsliste.barcode.async_product_type", side_effect=fake_type):
+         patch("custom_components.einkaufsliste_own.barcode.async_product_type", side_effect=fake_type):
         m.offers_cfg = {"enabled": True, "zip": "48565", "key": "K", "stores": [], "hours": 6}
         res = await m.offers._run(m.offers_cfg)
     assert res["ok"]
@@ -3512,7 +3512,7 @@ async def test_offers_alt_type(hass: HomeAssistant, setup) -> None:
 
 async def test_offers_words_and_category(hass: HomeAssistant, setup) -> None:
     """🔤 „H-Milch“: Namen in Wörter zerlegen, einzeln suchen („Milch“), nach Treffern + Kategorie bewerten, höchstens 4."""
-    from custom_components.einkaufsliste import offers as mod
+    from custom_components.einkaufsliste_own import offers as mod
     assert mod.name_words("H-Milch 3,5% Weihenstephan 1L") == ["milch", "weihenstephan"]
     assert mod.name_words("Eat Me! Erdbeer Max Balance") == ["erdbeer", "balance"]
     m = mgr(hass)
@@ -3526,7 +3526,7 @@ async def test_offers_words_and_category(hass: HomeAssistant, setup) -> None:
     async def fake_search(session, dom, key, query, zip_code, limit=20):
         queries.append(query)
         return milch if query == "milch" else []
-    with patch("custom_components.einkaufsliste.offers.asyncio.sleep"), \
+    with patch("custom_components.einkaufsliste_own.offers.asyncio.sleep"), \
          patch.object(mod.Offers, "_search", side_effect=fake_search):
         m.offers_cfg = {"enabled": True, "zip": "48565", "key": "K", "stores": [], "hours": 6}
         res = await m.offers._run(m.offers_cfg)
@@ -3537,7 +3537,7 @@ async def test_offers_words_and_category(hass: HomeAssistant, setup) -> None:
 
 
 def test_nice_hyphen_words():
-    from custom_components.einkaufsliste.manager import _nice
+    from custom_components.einkaufsliste_own.manager import _nice
 
     assert _nice("h-milch") == "H-Milch"
     assert _nice("coca-cola") == "Coca-Cola"
@@ -3579,7 +3579,7 @@ async def test_privacy_switch(hass: HomeAssistant, setup) -> None:
 
 async def test_grocy_import(hass, setup, hass_ws_client, hass_read_only_access_token, aioclient_mock):
     """🥫 Grocy-Import: Vorschau (Schlüssel im Header, nicht gespeichert), Auswahl, Katalog, Barcodes, Kategorien."""
-    from custom_components.einkaufsliste.grocy_import import clean_base
+    from custom_components.einkaufsliste_own.grocy_import import clean_base
     assert clean_base("192.168.1.5:9283/api/") == "http://192.168.1.5:9283"
     assert clean_base("https://grocy.example.org/") == "https://grocy.example.org"
     assert clean_base("http://grocy.local/grocy/api") == "http://grocy.local/grocy"
@@ -3605,7 +3605,7 @@ async def test_grocy_import(hass, setup, hass_ws_client, hass_read_only_access_t
     ])
     aioclient_mock.get(f"{base}/product_groups", json=[{"id": "1", "name": "Süßes"}, {"id": "2", "name": "Milchprodukte"}])
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/grocy/preview", "url": "grocy.local:9283", "api_key": "GEHEIM"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/grocy/preview", "url": "grocy.local:9283", "api_key": "GEHEIM"})
     res = await client.receive_json()
     assert res["success"], res
     rows = {r["name"]: r for r in res["result"]["rows"]}
@@ -3617,7 +3617,7 @@ async def test_grocy_import(hass, setup, hass_ws_client, hass_read_only_access_t
     assert aioclient_mock.mock_calls[0][3]["GROCY-API-KEY"] == "GEHEIM"
     assert "GEHEIM" not in str(m.as_dict()) and "GEHEIM" not in str(m._to_storage())  # Schlüssel wird nicht gespeichert
     # übernehmen: Cookies + Nudeln (Milch gibt es schon -> übersprungen)
-    await client.send_json({"id": 2, "type": "einkaufsliste/grocy/import", "make_categories": True, "rows": [
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/grocy/import", "make_categories": True, "rows": [
         {"name": "Cookies", "group": "Süßes", "barcodes": ["4006381333931"]},
         {"name": "Milch", "group": "Milchprodukte", "barcodes": []},
         {"name": "Nudeln Spaghetti", "group": None, "barcodes": ["22111968", "4006381333931"]},
@@ -3631,7 +3631,7 @@ async def test_grocy_import(hass, setup, hass_ws_client, hass_read_only_access_t
     assert not any(c["name"] == "Milchprodukte" for c in m.categories)  # Milch wurde übersprungen -> keine Kategorie
     # nur Admins
     ro = await hass_ws_client(hass, hass_read_only_access_token)
-    await ro.send_json({"id": 1, "type": "einkaufsliste/grocy/preview", "url": "x", "api_key": "y"})
+    await ro.send_json({"id": 1, "type": "einkaufsliste_own/grocy/preview", "url": "x", "api_key": "y"})
     assert (await ro.receive_json())["error"]["code"] == "unauthorized"
 
 
@@ -3644,22 +3644,22 @@ async def test_grocy_errors(hass, setup, hass_ws_client, aioclient_mock):
     aioclient_mock.get("http://g3/api/objects/products", exc=aiohttp.ClientError())
     aioclient_mock.get("http://g4/api/objects/products", text="<html>kein json</html>")
     for n, (host, text) in enumerate([("g1", "Schlüssel"), ("g2", "kein Grocy"), ("g3", "nicht erreichbar"), ("g4", "lesbare")], 1):
-        await client.send_json({"id": n, "type": "einkaufsliste/grocy/preview", "url": host, "api_key": "k"})
+        await client.send_json({"id": n, "type": "einkaufsliste_own/grocy/preview", "url": host, "api_key": "k"})
         res = await client.receive_json()
         assert not res["success"] and text in res["error"]["message"], res
-    await client.send_json({"id": 9, "type": "einkaufsliste/grocy/preview", "url": "g1", "api_key": " "})
+    await client.send_json({"id": 9, "type": "einkaufsliste_own/grocy/preview", "url": "g1", "api_key": " "})
     assert "Schlüssel" in (await client.receive_json())["error"]["message"]
 
 
 async def _grocy_set(client, n, **kw):
-    await client.send_json({"id": n, "type": "einkaufsliste/grocy/set", **kw})
+    await client.send_json({"id": n, "type": "einkaufsliste_own/grocy/set", **kw})
     return await client.receive_json()
 
 
 async def test_grocy_sync_products_and_secret(hass, setup, hass_ws_client, hass_read_only_access_token, aioclient_mock):
     """📦 Dauer-Sync B: neue Produkte kommen von selbst, nichts wird überschrieben; Schlüssel bleibt geheim."""
     import io, json, zipfile
-    from custom_components.einkaufsliste.transfer import async_export
+    from custom_components.einkaufsliste_own.transfer import async_export
     m = mgr(hass)
     m.add_item("Milch")
     base = "http://grocy.local:9283/api/objects"
@@ -3680,7 +3680,7 @@ async def test_grocy_sync_products_and_secret(hass, setup, hass_ws_client, hass_
         assert "GEHEIM" not in zf.read("data.json").decode()
     # nur Admin
     ro = await hass_ws_client(hass, hass_read_only_access_token)
-    await ro.send_json({"id": 5, "type": "einkaufsliste/grocy/set", "url": "x", "api_key": "y"})
+    await ro.send_json({"id": 5, "type": "einkaufsliste_own/grocy/set", "url": "x", "api_key": "y"})
     assert not (await ro.receive_json())["success"]
     # Schlüssel leer lassen = alten behalten; ohne Schlüssel anschalten = Fehler
     res = await _grocy_set(client, 2, url="grocy.local:9283", api_key="", b_on=True)
@@ -3690,7 +3690,7 @@ async def test_grocy_sync_products_and_secret(hass, setup, hass_ws_client, hass_
     res = await _grocy_set(client, 4, url="grocy.local:9283", a_mode="quatsch", a_on=True)
     assert not res["success"]
     # Entfernen
-    await client.send_json({"id": 6, "type": "einkaufsliste/grocy/clear"})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/grocy/clear"})
     assert (await client.receive_json())["success"] and not m.grocy and m.as_dict()["settings"]["grocy"] is None
 
 
@@ -3736,7 +3736,7 @@ async def test_grocy_sync_lists(hass, setup, hass_ws_client, aioclient_mock):
     banana = next(i for i in m.items if i["name"] == "Bananen" and not i["checked"])
     assert "10" in m.grocy["links"] and not [c for c in aioclient_mock.mock_calls if c[0] == "DELETE"]
     m.set_checked(banana["id"], True, by="Test")
-    await client.send_json({"id": 3, "type": "einkaufsliste/grocy/run"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/grocy/run"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["status"]["ok"]
     assert [c[1].path for c in aioclient_mock.mock_calls if c[0] == "DELETE"] == ["/api/objects/shopping_list/10"]
@@ -3769,21 +3769,21 @@ async def test_catalog_csv_import(hass, setup, hass_ws_client, hass_read_only_ac
     m.add_item("Milch")
     client = await hass_ws_client(hass)
     csv_text = "Name;Kategorie;EAN;Notiz\nMilch;Milchprodukte;4006381333931;Bio\nKekse;Süßes;4001234567894;Schoko\n;leer\nBrot;;;\n"
-    await client.send_json({"id": 1, "type": "einkaufsliste/import/catalog", "text": csv_text, "preview": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/import/catalog", "text": csv_text, "preview": True})
     res = await client.receive_json()
     assert res["success"] and res["result"] == {"rows": 3, "exists": 1, "sample": ["Milch", "Kekse", "Brot"]}
     assert "kekse" not in m.history  # Vorschau legt nichts an
-    await client.send_json({"id": 2, "type": "einkaufsliste/import/catalog", "text": csv_text})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/import/catalog", "text": csv_text})
     res = await client.receive_json()
     assert res["success"] and res["result"]["added"] == 2 and res["result"]["exists"] == 1, res
     assert "kekse" in m.history and "brot" in m.history
     assert m.barcodes["4001234567894"]["name"] == "Kekse" and m.barcodes["4001234567894"]["note"] == "Schoko"
     assert any(c["name"] == "Süßes" for c in m.categories)
     # einfache Liste ohne Spalten
-    await client.send_json({"id": 3, "type": "einkaufsliste/import/catalog", "text": "Butter\nQuark\n"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/import/catalog", "text": "Butter\nQuark\n"})
     assert (await client.receive_json())["result"]["added"] == 2
     ro = await hass_ws_client(hass, hass_read_only_access_token)
-    await ro.send_json({"id": 4, "type": "einkaufsliste/import/catalog", "text": "Nutella"})
+    await ro.send_json({"id": 4, "type": "einkaufsliste_own/import/catalog", "text": "Nutella"})
     assert not (await ro.receive_json())["success"]
 
 
@@ -3812,11 +3812,11 @@ async def test_note_templates(hass, setup, hass_ws_client):
     m = mgr(hass)
     assert "Bio" in m.as_dict()["settings"]["note_templates"] and not m.as_dict()["settings"]["note_templates_custom"]
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/note_templates/set", "items": ["bio", "BIO", " mit Zwiebeln ", ""]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/note_templates/set", "items": ["bio", "BIO", " mit Zwiebeln ", ""]})
     res = await client.receive_json()
     assert res["success"] and res["result"] == ["Bio", "Mit Zwiebeln"]
     assert m.as_dict()["settings"]["note_templates_custom"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/note_templates/set", "items": None})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/note_templates/set", "items": None})
     assert "ohne Laktose" in (await client.receive_json())["result"]
 
 
@@ -3835,17 +3835,17 @@ async def test_ai_cook(hass, setup, hass_ws_client, hass_read_only_access_token)
 
     hass.services.async_register("conversation", "process", process, supports_response=SupportsResponse.ONLY)
     hass.states.async_set("conversation.test_ki", "unknown")
-    await client.send_json({"id": 1, "type": "einkaufsliste/ai/cook", "ingredients": ["Nudeln"]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Nudeln"]})
     assert "aus" in (await client.receive_json())["error"]["message"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/ai/agent", "entity_id": "conversation.nix"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/ai/agent", "entity_id": "conversation.nix"})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/ai/agent", "entity_id": "conversation.test_ki"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/ai/agent", "entity_id": "conversation.test_ki"})
     assert (await client.receive_json())["success"] and m.ai_agent == "conversation.test_ki" and m.ai_on
     ro = await hass_ws_client(hass, hass_read_only_access_token)
-    await ro.send_json({"id": 4, "type": "einkaufsliste/ai/agent", "entity_id": None})
+    await ro.send_json({"id": 4, "type": "einkaufsliste_own/ai/agent", "entity_id": None})
     assert not (await ro.receive_json())["success"]
     m.add_item("Zwiebeln")
-    await client.send_json({"id": 5, "type": "einkaufsliste/ai/cook", "ingredients": ["Nudeln", "Fisch?"], "use_list": True, "wishes": "vegetarisch"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Nudeln", "Fisch?"], "use_list": True, "wishes": "vegetarisch"})
     res = await client.receive_json()
     assert res["success"], res
     idea = res["result"]["ideas"][0]
@@ -3853,28 +3853,28 @@ async def test_ai_cook(hass, setup, hass_ws_client, hass_read_only_access_token)
     assert idea["steps"] == ["Wasser kochen", "Nudeln rein"] and idea["servings"] == 2
     assert seen["agent_id"] == "conversation.test_ki" and "Zwiebeln" in seen["text"] and "vegetarisch" in seen["text"]
     # ausschalten: Assistent bleibt gemerkt, geht aber nichts mehr raus; wieder an ohne neu zu wählen
-    await client.send_json({"id": 61, "type": "einkaufsliste/ai/agent", "entity_id": None, "on": False})
+    await client.send_json({"id": 61, "type": "einkaufsliste_own/ai/agent", "entity_id": None, "on": False})
     assert (await client.receive_json())["success"] and not m.ai_on and m.ai_agent == "conversation.test_ki"
     assert m.as_dict()["settings"]["ai_on"] is False
-    await client.send_json({"id": 62, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"]})
+    await client.send_json({"id": 62, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"]})
     assert "aus" in (await client.receive_json())["error"]["message"]
-    await client.send_json({"id": 63, "type": "einkaufsliste/ai/agent", "entity_id": None, "on": True})
+    await client.send_json({"id": 63, "type": "einkaufsliste_own/ai/agent", "entity_id": None, "on": True})
     assert (await client.receive_json())["success"] and m.ai_on
     # nichts eingetragen
-    await client.send_json({"id": 64, "type": "einkaufsliste/ai/cook", "ingredients": []})
+    await client.send_json({"id": 64, "type": "einkaufsliste_own/ai/cook", "ingredients": []})
     assert "Zutaten" in (await client.receive_json())["error"]["message"]
     # Müll-Antwort
     reply["text"] = "Ich koche gern, aber kein JSON."
-    await client.send_json({"id": 65, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"]})
+    await client.send_json({"id": 65, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"]})
     assert "lesbare" in (await client.receive_json())["error"]["message"]
     # Fehler des Assistenten
     reply.update(text="Sorry, ich bin nicht erreichbar", type="error")
-    await client.send_json({"id": 66, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"]})
+    await client.send_json({"id": 66, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"]})
     assert "Fehler" in (await client.receive_json())["error"]["message"]
     # Datenschutz an -> nichts geht raus
     m.set_privacy(True)
     seen.clear()
-    await client.send_json({"id": 67, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"]})
+    await client.send_json({"id": 67, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"]})
     assert "Datenschutz" in (await client.receive_json())["error"]["message"] and not seen
 
 
@@ -3892,35 +3892,35 @@ async def test_ai_photo(hass, setup, hass_ws_client, tmp_path):
 
     async def gen(call):
         seen.update(call.data)
-        seen["existed"] = [Path(tmp_path, ".einkaufsliste_tmp", a["media_content_id"].rsplit("/", 1)[-1]).exists() for a in call.data["attachments"]]
+        seen["existed"] = [Path(tmp_path, ".einkaufsliste_own_tmp", a["media_content_id"].rsplit("/", 1)[-1]).exists() for a in call.data["attachments"]]
         return reply
 
     hass.services.async_register("ai_task", "generate_data", gen, supports_response=SupportsResponse.ONLY)
     jpg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0fake").decode()
-    await client.send_json({"id": 1, "type": "einkaufsliste/ai/photo", "images": [jpg]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/ai/photo", "images": [jpg]})
     assert "aus" in (await client.receive_json())["error"]["message"]
     hass.states.async_set("conversation.test_ki", "unknown")
-    await client.send_json({"id": 2, "type": "einkaufsliste/ai/agent", "entity_id": "conversation.test_ki"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/ai/agent", "entity_id": "conversation.test_ki"})
     assert (await client.receive_json())["success"] and m.ai_on
-    await client.send_json({"id": 3, "type": "einkaufsliste/ai/photo", "images": [jpg]})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/ai/photo", "images": [jpg]})
     assert "ai_task" in (await client.receive_json())["error"]["message"]
     hass.states.async_set("ai_task.test", "unknown")
-    await client.send_json({"id": 4, "type": "einkaufsliste/ai/photo", "images": ["data:image/png;base64,AAAA"]})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/ai/photo", "images": ["data:image/png;base64,AAAA"]})
     assert "JPEG" in (await client.receive_json())["error"]["message"]
-    await client.send_json({"id": 5, "type": "einkaufsliste/ai/photo", "images": [jpg]})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/ai/photo", "images": [jpg]})
     res = await client.receive_json()
     assert res["success"], res
     r = res["result"]["recipe"]
     assert r["name"] == "Brokkoli-Nudeln" and r["ingredients"] == ["400 g Nudeln", "500 g Brokkoli"]
     assert r["servings"] == 4 and r["minutes"] == 25 and r["steps"] == ["Kochen", "Mischen"]
     assert seen["entity_id"] == "ai_task.test" and seen["existed"] == [True] and "structure" in seen
-    assert not list(Path(tmp_path).rglob("*.jpg")) and not Path(tmp_path, ".einkaufsliste_tmp").exists()
+    assert not list(Path(tmp_path).rglob("*.jpg")) and not Path(tmp_path, ".einkaufsliste_own_tmp").exists()
     reply["data"] = {"name": "x"}
-    await client.send_json({"id": 6, "type": "einkaufsliste/ai/photo", "images": [jpg]})
+    await client.send_json({"id": 6, "type": "einkaufsliste_own/ai/photo", "images": [jpg]})
     assert "kein Rezept" in (await client.receive_json())["error"]["message"]
     m.set_privacy(True)
     seen.clear()
-    await client.send_json({"id": 7, "type": "einkaufsliste/ai/photo", "images": [jpg]})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/ai/photo", "images": [jpg]})
     assert "Datenschutz" in (await client.receive_json())["error"]["message"] and not seen
 
 
@@ -3928,13 +3928,13 @@ async def test_recipe_ai_flag(hass, setup, hass_ws_client):
     """🤖 Rezepte von der KI tragen ein Kennzeichen, das auch nach dem Bearbeiten bleibt."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/add", "name": "KI-Nudeln", "items": [], "steps": "Kochen", "ai": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/add", "name": "KI-Nudeln", "items": [], "steps": "Kochen", "ai": True})
     res = await client.receive_json()
     assert res["success"] and res["result"]["ai"] is True
     rid = res["result"]["id"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": rid, "name": "Meine Nudeln", "steps": "Kochen\nEssen"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": rid, "name": "Meine Nudeln", "steps": "Kochen\nEssen"})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/recipe/add", "name": "Selbstgemacht", "items": []})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/recipe/add", "name": "Selbstgemacht", "items": []})
     res = await client.receive_json()
     assert res["success"] and "ai" not in res["result"]
     assert m.recipe_by_id(rid)["ai"] is True and m.recipe_by_id(rid)["name"] == "Meine Nudeln"
@@ -3953,14 +3953,14 @@ async def test_ai_cook_servings(hass, setup, hass_ws_client):
 
     hass.services.async_register("conversation", "process", process, supports_response=SupportsResponse.ONLY)
     hass.states.async_set("conversation.test_ki", "unknown")
-    await client.send_json({"id": 1, "type": "einkaufsliste/ai/agent", "entity_id": "conversation.test_ki"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/ai/agent", "entity_id": "conversation.test_ki"})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"], "servings": 4})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"], "servings": 4})
     assert (await client.receive_json())["success"] and "für 4 Personen" in seen["text"]
     seen.clear()
-    await client.send_json({"id": 3, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"]})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"]})
     assert (await client.receive_json())["success"] and "Personen" not in seen["text"]
-    await client.send_json({"id": 4, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis"], "servings": 99})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis"], "servings": 99})
     assert not (await client.receive_json())["success"]
 
 
@@ -3977,21 +3977,21 @@ async def test_ai_prefs(hass, setup, hass_ws_client, hass_read_only_access_token
 
     hass.services.async_register("conversation", "process", process, supports_response=SupportsResponse.ONLY)
     hass.states.async_set("conversation.test_ki", "unknown")
-    await client.send_json({"id": 1, "type": "einkaufsliste/ai/agent", "entity_id": "conversation.test_ki"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/ai/agent", "entity_id": "conversation.test_ki"})
     assert (await client.receive_json())["success"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/ai/prefs", "pantry": "Salz, Öl\nMehl; salz", "avoid": "Nüsse, Fisch"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/ai/prefs", "pantry": "Salz, Öl\nMehl; salz", "avoid": "Nüsse, Fisch"})
     assert (await client.receive_json())["success"]
     assert m.ai_pantry == ["Salz", "Öl", "Mehl"] and m.ai_avoid == ["Nüsse", "Fisch"]
     st = m.as_dict()["settings"]
     assert st["ai_pantry"] == ["Salz", "Öl", "Mehl"] and st["ai_avoid"] == ["Nüsse", "Fisch"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/ai/cook", "ingredients": ["Reis", "Öl"]})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/ai/cook", "ingredients": ["Reis", "Öl"]})
     assert (await client.receive_json())["success"]
     assert "Immer im Haus" in seen["text"] and "Salz, Mehl" in seen["text"] and "Nüsse, Fisch" in seen["text"]
     # nur eine Liste ändern lässt die andere stehen
-    await client.send_json({"id": 4, "type": "einkaufsliste/ai/prefs", "avoid": ""})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/ai/prefs", "avoid": ""})
     assert (await client.receive_json())["success"] and m.ai_avoid == [] and m.ai_pantry == ["Salz", "Öl", "Mehl"]
     ro = await hass_ws_client(hass, hass_read_only_access_token)
-    await ro.send_json({"id": 5, "type": "einkaufsliste/ai/prefs", "pantry": "x"})
+    await ro.send_json({"id": 5, "type": "einkaufsliste_own/ai/prefs", "pantry": "x"})
     assert not (await ro.receive_json())["success"]
     # übersteht Speichern und Laden
     assert m._to_storage()["ai_pantry"] == ["Salz", "Öl", "Mehl"]
@@ -4002,10 +4002,10 @@ def test_startliste_und_kategorie_schluessel():
     import json
     from pathlib import Path
 
-    from custom_components.einkaufsliste.categories import DICTIONARY, category_hints
+    from custom_components.einkaufsliste_own.categories import DICTIONARY, category_hints
 
-    base = Path(__file__).parent.parent / "custom_components" / "einkaufsliste"
-    start = json.loads((base / "www" / "einkaufsliste-start.json").read_text(encoding="utf-8"))
+    base = Path(__file__).parent.parent / "custom_components" / "einkaufsliste_own"
+    start = json.loads((base / "www" / "einkaufsliste-own-start.json").read_text(encoding="utf-8"))
     keys = {e["key"] for e in DICTIONARY}
     assert set(start) <= keys
     names = [n for v in start.values() for n in v]
@@ -4088,10 +4088,10 @@ async def test_liste_loeschen_pro_geschaeft(hass, setup):
 def test_pdf_leser_dateien_vorhanden():
     """📄 PDF einlesen: pdf.js liegt mit Lizenz im Paket und die Karte kennt den Knopf."""
     from pathlib import Path
-    www = Path(__file__).parent.parent / "custom_components" / "einkaufsliste" / "www"
+    www = Path(__file__).parent.parent / "custom_components" / "einkaufsliste_own" / "www"
     for name in ("pdf.min.js", "pdf.worker.min.js", "LICENSE-pdf.js.txt"):
         assert (www / "pdf" / name).stat().st_size > 1000, name
-    card = (www / "einkaufsliste-card.js").read_text(encoding="utf-8")
+    card = (www / "einkaufsliste-own-card.js").read_text(encoding="utf-8")
     assert 'data-sp="pdf"' in card and "elPdfRead" in card and "/pdf/pdf.min.js" in card
 
 
@@ -4100,7 +4100,7 @@ async def test_pakete_werden_gebuendelt(hass, hass_ws_client, setup):
     import asyncio
     m = mgr(hass)
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/subscribe"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/subscribe"})
     assert (await client.receive_json())["success"]
     await client.receive_json()  # erster Stand
     base_changes, base_pushes = m.stat_changes, m.stat_pushes
@@ -4142,7 +4142,7 @@ async def test_cleanup_settings_in_card(hass: HomeAssistant, setup, freezer) -> 
     assert (st["cleanup_weekday"], st["cleanup_time"], st["min_age_days"]) == (2, "04:30", 0)
     item = m.add_item("Nudeln")
     events = []
-    hass.bus.async_listen("einkaufsliste_cleanup", lambda e: events.append(e))
+    hass.bus.async_listen("einkaufsliste_own_cleanup", lambda e: events.append(e))
     target = datetime(2026, 9, 23, 4, 30, tzinfo=tz())
     freezer.move_to(target)
     async_fire_time_changed(hass, target)
@@ -4152,7 +4152,7 @@ async def test_cleanup_settings_in_card(hass: HomeAssistant, setup, freezer) -> 
     m.set_cleanup(on=False)
     assert m.as_dict()["settings"]["cleanup_on"] is False
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_offene_artikel").attributes.get("naechstes_aufraeumen") is None
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_offene_artikel").attributes.get("naechstes_aufraeumen") is None
     item2 = m.add_item("Reis")
     events.clear()
     target = datetime(2026, 9, 30, 4, 30, tzinfo=tz())
@@ -4225,11 +4225,11 @@ async def test_cleanup_pin(hass: HomeAssistant, setup) -> None:
 
 async def test_cleanup_settings_ws(hass, setup, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/cleanup/settings", "on": False})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/cleanup/settings", "on": False})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"] == {"on": False, "next_cleanup": None}
-    await client.send_json({"id": 2, "type": "einkaufsliste/cleanup/settings", "on": True, "weekday": 5, "time": "06:15", "min_age_days": 3})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/cleanup/settings", "on": True, "weekday": 5, "time": "06:15", "min_age_days": 3})
     res = await client.receive_json()
     assert res["success"] and res["result"]["on"]
     st = mgr(hass).as_dict()["settings"]
@@ -4240,17 +4240,17 @@ async def test_view_prefs_all_and_per_user(hass, setup, hass_ws_client, hass_adm
     """👁️ Listenansicht: Standard für alle + eigene Einstellung pro Benutzer."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/view/set", "scope": "all", "prefs": {"photo": False, "quatsch": True}})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/view/set", "scope": "all", "prefs": {"photo": False, "quatsch": True}})
     res = await client.receive_json()
     assert res["success"] and res["result"] == {"photo": False}  # Unbekanntes fliegt raus
-    await client.send_json({"id": 2, "type": "einkaufsliste/view/set", "scope": "me", "prefs": {"photo": True, "qty": False}})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/view/set", "scope": "me", "prefs": {"photo": True, "qty": False}})
     res = await client.receive_json()
     assert res["success"], res
     prefs = m.as_dict()["settings"]["view_prefs"]
     assert prefs["_all"] == {"photo": False}
     assert prefs[hass_admin_user.id] == {"photo": True, "qty": False}
     assert m._to_storage()["view_prefs"] == prefs
-    await client.send_json({"id": 3, "type": "einkaufsliste/view/set", "scope": "me", "prefs": None})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/view/set", "scope": "me", "prefs": None})
     res = await client.receive_json()
     assert res["success"]
     assert hass_admin_user.id not in m.as_dict()["settings"]["view_prefs"]
@@ -4260,12 +4260,12 @@ async def test_view_prefs_ausblenden_und_schrift(hass, setup, hass_ws_client) ->
     """👁️ Ansicht: Eingabefelder ausblenden + Schriftgröße (nur s/m/l gültig)."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/view/set", "scope": "all",
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/view/set", "scope": "all",
                             "prefs": {"in_name": False, "tabs": False, "font": "l", "in_icons": False}})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"] == {"in_name": False, "tabs": False, "font": "l", "in_icons": False}
-    await client.send_json({"id": 2, "type": "einkaufsliste/view/set", "scope": "all", "prefs": {"font": "xxl"}})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/view/set", "scope": "all", "prefs": {"font": "xxl"}})
     res = await client.receive_json()
     assert res["success"] and "font" not in res["result"]
     assert m._to_storage()["view_prefs"]["_all"] == {}
@@ -4275,7 +4275,7 @@ async def test_view_prefs_labels_pro_benutzer(hass, setup, hass_ws_client) -> No
     """🏷️ Beschriftungen: eigene Wahl (an UND aus) wird gespeichert."""
     client = await hass_ws_client(hass)
     for i, val in enumerate((True, False), start=1):
-        await client.send_json({"id": i, "type": "einkaufsliste/view/set", "scope": "me", "prefs": {"labels": val}})
+        await client.send_json({"id": i, "type": "einkaufsliste_own/view/set", "scope": "me", "prefs": {"labels": val}})
         res = await client.receive_json()
         assert res["success"], res
         assert res["result"] == {"labels": val}
@@ -4303,7 +4303,7 @@ async def test_more_than_ten_todo_lists(hass, setup) -> None:
 
 async def test_full_sync_only_sends_items_of_the_lists_store(hass, setup) -> None:
     """🏪 Voller Abgleich mit mehreren Bring!-Listen: Lidl-Artikel nur auf die Lidl-Liste, nicht auf alle."""
-    from custom_components.einkaufsliste.todo_sync import TodoSync
+    from custom_components.einkaufsliste_own.todo_sync import TodoSync
 
     m = mgr(hass)
     lidl, aldi = m.find_store("lidl"), m.find_store("aldi")
@@ -4383,7 +4383,7 @@ async def test_grocy_links_cleared_on_list_or_mode_change(hass, setup, aioclient
     aioclient_mock.get(f"{base}/shopping_list", json=[])
     aioclient_mock.get(f"{base}/products", json=[])
     item = m.add_item("Bananen")
-    with patch("custom_components.einkaufsliste.grocy_sync.GrocySync.start"):
+    with patch("custom_components.einkaufsliste_own.grocy_sync.GrocySync.start"):
         m.set_grocy(url="g:9283", api_key="K", list_id=1, a_on=True, a_mode="keep")
         m.grocy["links"] = {"10": {"item": item["id"], "done": False}}
         m.set_grocy(url="g:9283", api_key="", list_id=1, a_on=True, a_mode="keep")  # nichts geändert
@@ -4405,17 +4405,17 @@ async def test_pin_bruteforce_lock(hass, setup, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     m.set_pin("2310")
     now = [1000.0]
-    with patch("custom_components.einkaufsliste.manager._monotonic", lambda: now[0]):
+    with patch("custom_components.einkaufsliste_own.manager._monotonic", lambda: now[0]):
         for n in range(5):
-            await client.send_json({"id": n + 1, "type": "einkaufsliste/pin/check", "pin": "0000"})
+            await client.send_json({"id": n + 1, "type": "einkaufsliste_own/pin/check", "pin": "0000"})
             assert (await client.receive_json())["result"] == {"ok": False}
-        await client.send_json({"id": 10, "type": "einkaufsliste/pin/check", "pin": "2310"})  # richtig, aber gesperrt
+        await client.send_json({"id": 10, "type": "einkaufsliste_own/pin/check", "pin": "2310"})  # richtig, aber gesperrt
         res = await client.receive_json()
         assert not res["success"] and "Zu viele" in res["error"]["message"]
-        await client.send_json({"id": 11, "type": "einkaufsliste/pin/set", "pin": "9999", "old": "2310"})
+        await client.send_json({"id": 11, "type": "einkaufsliste_own/pin/set", "pin": "9999", "old": "2310"})
         assert not (await client.receive_json())["success"]
         now[0] += 61
-        await client.send_json({"id": 12, "type": "einkaufsliste/pin/check", "pin": "2310"})
+        await client.send_json({"id": 12, "type": "einkaufsliste_own/pin/check", "pin": "2310"})
         assert (await client.receive_json())["result"] == {"ok": True}
         # richtige PIN setzt den Zähler zurück
         for n in range(4):
@@ -4440,7 +4440,7 @@ def _zip_backup(data_json: bytes | str, extra: dict[str, bytes] | None = None) -
 async def test_backup_restore_validation(hass, setup, hass_client, hass_read_only_access_token) -> None:
     """🛡️ Kaputte/manipulierte Sicherung: klare Fehlermeldung, alte Daten bleiben unverändert; Nicht-Admin darf nicht."""
     import json as _json
-    from custom_components.einkaufsliste import transfer
+    from custom_components.einkaufsliste_own import transfer
     m = mgr(hass)
     m.add_item("Bleibt")
     client = await hass_client()
@@ -4451,13 +4451,13 @@ async def test_backup_restore_validation(hass, setup, hass_client, hass_read_onl
     for data in ({"items": [1]}, {"recipes": ["x"]}, {"stores": {"a": 1}}, {"photos": {"milch": {"id": "../../x"}}},
                  {"photos": {"milch": {"id": "abcdef", "more": ["../../x"]}}}, {"photos": {"milch": {"id": "abcdef", "db": [5]}}},
                  {"photos": {"milch": "kein dict"}}):
-        resp = await client.post("/api/einkaufsliste/sicherung", data=_zip_backup(wrap(data)))
+        resp = await client.post("/api/einkaufsliste_own/sicherung", data=_zip_backup(wrap(data)))
         body = await resp.json()
         assert resp.status == 400 and body["error"], data
         assert [i["name"] for i in m.items] == ["Bleibt"], data
     # kein JSON-Objekt / kaputtes JSON
     for raw in ("[1,2]", "{kaputt"):
-        resp = await client.post("/api/einkaufsliste/sicherung", data=_zip_backup(raw))
+        resp = await client.post("/api/einkaufsliste_own/sicherung", data=_zip_backup(raw))
         assert resp.status == 400
     assert [i["name"] for i in m.items] == ["Bleibt"]
     # nichts Verdächtiges auf die Platte geschrieben
@@ -4465,14 +4465,14 @@ async def test_backup_restore_validation(hass, setup, hass_client, hass_read_onl
     # Nicht-Admin
     ro = await hass_client(hass_read_only_access_token)
     good = _zip_backup(wrap({"items": []}))
-    assert (await ro.post("/api/einkaufsliste/sicherung", data=good)).status == 403
+    assert (await ro.post("/api/einkaufsliste_own/sicherung", data=good)).status == 403
     assert [i["name"] for i in m.items] == ["Bleibt"]
 
 
 async def test_backup_restore_size_cap_and_rollback(hass, setup) -> None:
     """🛡️ Zu große Sicherung (ausgepackt) wird abgelehnt; scheitert das Laden, werden die alten Daten zurückgeholt."""
     import json as _json
-    from custom_components.einkaufsliste import transfer
+    from custom_components.einkaufsliste_own import transfer
     m = mgr(hass)
     m.add_item("Alt")
     good = _zip_backup(_json.dumps({"format": transfer.BACKUP_FORMAT, "data": {"items": []}}))
@@ -4497,11 +4497,11 @@ async def test_backup_restore_size_cap_and_rollback(hass, setup) -> None:
 async def test_stop_cancels_background_tasks(hass, setup) -> None:
     """🧹 stop() bricht laufende Hintergrund-Aufgaben ab (Grocy, To-do, Mail, Angebote)."""
     import asyncio
-    from custom_components.einkaufsliste.grocy_sync import GrocySync
-    from custom_components.einkaufsliste.mail_import import MailImport
-    from custom_components.einkaufsliste.offers import Offers
-    from custom_components.einkaufsliste.todo_sync import TodoSync
-    from custom_components.einkaufsliste.netutil import track_task
+    from custom_components.einkaufsliste_own.grocy_sync import GrocySync
+    from custom_components.einkaufsliste_own.mail_import import MailImport
+    from custom_components.einkaufsliste_own.offers import Offers
+    from custom_components.einkaufsliste_own.todo_sync import TodoSync
+    from custom_components.einkaufsliste_own.netutil import track_task
     m = mgr(hass)
 
     async def hang(*_a, **_k):
@@ -4529,7 +4529,7 @@ async def test_stop_cancels_background_tasks(hass, setup) -> None:
 
 async def test_offers_small_fixes(hass, setup, aioclient_mock) -> None:
     """🏷️ Kaputtes „last“-Datum bricht nichts, Skript-Adressen werden über den Rechnernamen geprüft, Datenschutz sperrt."""
-    from custom_components.einkaufsliste.offers import trusted_url
+    from custom_components.einkaufsliste_own.offers import trusted_url
     assert trusted_url("https://www.marktguru.de/app.js", "de")
     assert trusted_url("https://cdn.marktguru.de/x.js", "de") and trusted_url("https://marktguru.de/x", "de")
     for bad in ("http://www.marktguru.de/x.js", "https://marktguru.de.evil.com/x.js", "https://evil.com/?https://www.marktguru.de/",
@@ -4551,20 +4551,20 @@ async def test_offers_small_fixes(hass, setup, aioclient_mock) -> None:
 
 async def test_privacy_blocks_internet_lookups(hass, setup, hass_ws_client, aioclient_mock) -> None:
     """🔒 Datenschutz an: Barcode-Suche (Internet), Foto-Neuholen, Produkt-Infos und Auto-Foto sind serverseitig gesperrt."""
-    from custom_components.einkaufsliste.barcode import async_auto_photo
+    from custom_components.einkaufsliste_own.barcode import async_auto_photo
     m = mgr(hass)
     client = await hass_ws_client(hass)
     m.barcodes["4008400402222"] = {"name": "Bekannt", "note": None}
     m.set_privacy(True)
     # Gemerkte Barcodes gehen weiter (kein Internet nötig) – so bricht die Karte nicht
-    await client.send_json({"id": 1, "type": "einkaufsliste/barcode/lookup", "code": "4008400402222"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/barcode/lookup", "code": "4008400402222"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["found"] and res["result"]["source"] == "gemerkt"
-    for n, msg in enumerate([{"type": "einkaufsliste/barcode/lookup", "code": "4008400402222", "fresh": True},
-                             {"type": "einkaufsliste/barcode/lookup", "code": "4005900000000"},
-                             {"type": "einkaufsliste/barcode/info", "code": "4005900000000"},
-                             {"type": "einkaufsliste/product/refresh", "key": "bekannt"},
-                             {"type": "einkaufsliste/offers/search", "q": "Butter"}], start=2):
+    for n, msg in enumerate([{"type": "einkaufsliste_own/barcode/lookup", "code": "4008400402222", "fresh": True},
+                             {"type": "einkaufsliste_own/barcode/lookup", "code": "4005900000000"},
+                             {"type": "einkaufsliste_own/barcode/info", "code": "4005900000000"},
+                             {"type": "einkaufsliste_own/product/refresh", "key": "bekannt"},
+                             {"type": "einkaufsliste_own/offers/search", "q": "Butter"}], start=2):
         await client.send_json({"id": n, **msg})
         res = await client.receive_json()
         assert not res["success"] and "Datenschutz" in res["error"]["message"], msg
@@ -4574,7 +4574,7 @@ async def test_privacy_blocks_internet_lookups(hass, setup, hass_ws_client, aioc
     m.set_privacy(False)
     for base in ("openfoodfacts", "openbeautyfacts", "openproductsfacts"):
         aioclient_mock.get(f"https://world.{base}.org/api/v2/product/4005900000000.json", status=404)
-    await client.send_json({"id": 20, "type": "einkaufsliste/barcode/lookup", "code": "4005900000000"})
+    await client.send_json({"id": 20, "type": "einkaufsliste_own/barcode/lookup", "code": "4005900000000"})
     assert (await client.receive_json())["result"]["found"] is False
 
 
@@ -4586,14 +4586,14 @@ async def test_barcode_weird_product_types(hass, setup, hass_ws_client, aioclien
     aioclient_mock.get("https://world.openbeautyfacts.org/api/v2/product/4008400402222.json",
                        json={"status": 1, "product": {"product_name": "Pizza", "brands": 5, "stores_tags": "x"}})
     aioclient_mock.get("https://world.openproductsfacts.org/api/v2/product/4008400402222.json", status=404)
-    await client.send_json({"id": 1, "type": "einkaufsliste/barcode/lookup", "code": "4008400402222"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/barcode/lookup", "code": "4008400402222"})
     res = await client.receive_json()
     assert res["success"] and res["result"]["found"] and res["result"]["name"] == "Pizza" and res["result"]["note"] is None
     aioclient_mock.clear_requests()
     aioclient_mock.get("https://world.openfoodfacts.org/api/v2/product/4005900000000.json", json={"status": 1, "product": "x"})
     for base in ("openbeautyfacts", "openproductsfacts"):
         aioclient_mock.get(f"https://world.{base}.org/api/v2/product/4005900000000.json", status=404)
-    await client.send_json({"id": 2, "type": "einkaufsliste/barcode/info", "code": "4005900000000"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/barcode/info", "code": "4005900000000"})
     res = await client.receive_json()
     assert res["success"] and not res["result"].get("found")
     assert m is not None
@@ -4606,7 +4606,7 @@ async def test_liste_loeschen_behaelt_notizen(hass, setup):
     m.add_item("Tee")
     assert m.purge_items("all")["removed"] == 2 and m.items == []
     prods = {p["key"]: p for p in m.products()}
-    from custom_components.einkaufsliste.manager import product_key
+    from custom_components.einkaufsliste_own.manager import product_key
     k = product_key("Bohnen", "Dose")
     assert k in prods, sorted(prods)
     assert prods[k]["note"] == "Dose" and prods[k]["own_note"] == "Marke Bonduelle"
@@ -4616,7 +4616,7 @@ async def test_view_prefs_anim_pro_benutzer(hass, setup, hass_ws_client) -> None
     """✔️ Abhak-Animation: eigene Wahl (an UND aus) wird gespeichert."""
     client = await hass_ws_client(hass)
     for i, val in enumerate((False, True), start=1):
-        await client.send_json({"id": i, "type": "einkaufsliste/view/set", "scope": "me", "prefs": {"anim": val}})
+        await client.send_json({"id": i, "type": "einkaufsliste_own/view/set", "scope": "me", "prefs": {"anim": val}})
         res = await client.receive_json()
         assert res["success"], res
         assert res["result"] == {"anim": val}
@@ -4626,7 +4626,7 @@ async def test_view_prefs_gruss_pro_benutzer(hass, setup, hass_ws_client) -> Non
     """👋 Gruß in der Leiste: eigene Wahl (an UND aus) wird gespeichert."""
     client = await hass_ws_client(hass)
     for i, val in enumerate((False, True), start=1):
-        await client.send_json({"id": i, "type": "einkaufsliste/view/set", "scope": "me", "prefs": {"greet": val}})
+        await client.send_json({"id": i, "type": "einkaufsliste_own/view/set", "scope": "me", "prefs": {"greet": val}})
         res = await client.receive_json()
         assert res["success"], res
         assert res["result"] == {"greet": val}
@@ -4662,7 +4662,7 @@ async def test_wochenplan_rezepte(hass, setup) -> None:
 
 async def test_eigene_notiz_rezept_zutaten(hass, setup) -> None:
     """✏️ Eigene Notiz im Rezept: gehört zum Produkt, steht auf der Liste und bei Änderung im Katalog."""
-    from custom_components.einkaufsliste.manager import product_key
+    from custom_components.einkaufsliste_own.manager import product_key
     m = mgr(hass)
     r = m.add_recipe("Obstsalat", [{"name": "Pfirsich", "own_note": "Dose"}, {"name": "Banane"}])
     assert m.own_notes.get(product_key("Pfirsich", None)) == "Dose"
@@ -4695,13 +4695,13 @@ async def test_kochtimer(hass, setup, freezer) -> None:
     from pytest_homeassistant_custom_component.common import async_capture_events
     m = mgr(hass)
     r = m.add_recipe("Lasagne", [{"name": "Mehl"}], steps="Anbraten\nBacken 30 Minuten")
-    events = async_capture_events(hass, "einkaufsliste_timer_fertig")
+    events = async_capture_events(hass, "einkaufsliste_own_timer_fertig")
     t = m.start_timer(90, "Backen", r["id"], 2, "Marco", "user123")
     assert t["by_id"] == "user123"  # 🔔 nur dieses Konto soll piepen
     assert t["done"] is False and t["step"] == 2 and t["recipe_id"] == r["id"]
     assert m.as_dict()["timers"][0]["id"] == t["id"] and m.as_dict()["server_now"] > 0
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_kochtimer")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_kochtimer")
     assert st is not None and st.attributes["laufend"] == 1 and st.state != "unknown"
     assert st.attributes["naechster"] == "Lasagne – Backen"
     assert st.attributes["timer"][0]["name"] == "Lasagne – Backen" and st.attributes["timer"][0]["rezept"] == "Lasagne"
@@ -4709,7 +4709,7 @@ async def test_kochtimer(hass, setup, freezer) -> None:
     # 🖼️ Die Markdown-Karte aus der Anleitung muss mit diesen Attributen wirklich funktionieren
     from homeassistant.helpers.template import Template
     card = (
-        "{% for x in state_attr('sensor.einkaufsliste_kochtimer','timer') or [] %}"
+        "{% for x in state_attr('sensor.einkaufsliste_eigene_version_kochtimer','timer') or [] %}"
         "- {{ '⏰ **' ~ x.name ~ '** – fertig!' if x.fertig else '⏲️ **' ~ x.name ~ '** – noch ' ~ (((as_datetime(x.ende) - now()).total_seconds() // 60) | int) ~ ' Min' }}\n"
         "{% else %}Kein Timer läuft 😴{% endfor %}"
     )
@@ -4723,13 +4723,13 @@ async def test_kochtimer(hass, setup, freezer) -> None:
     await hass.async_block_till_done()
     assert len(events) == 1 and events[0].data["label"] == "Backen" and events[0].data["recipe"] == "Lasagne" and events[0].data["step"] == 2
     assert m.timers[0]["done"] is True
-    st = hass.states.get("sensor.einkaufsliste_kochtimer")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_kochtimer")
     assert st.attributes["fertig"] == 1 and st.attributes["laufend"] == 0
     assert st.state not in ("unknown", "unavailable")  # 🔔 fertig, aber nicht weggedrückt: Anzeige im Dashboard bleibt
     m.cancel_timer(t["id"])
     assert m.timers == []
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kochtimer").state == "unknown"  # weggedrückt: leer
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kochtimer").state == "unknown"  # weggedrückt: leer
     assert Template(card, hass).async_render().strip() == "Kein Timer läuft 😴"
     # Nicht weggedrückt: nach einer Stunde räumt sich der fertige Timer selbst weg, der Sensor wird leer
     m.start_timer(60, "Ei")
@@ -4739,7 +4739,7 @@ async def test_kochtimer(hass, setup, freezer) -> None:
     freezer.tick(timedelta(hours=1, minutes=2))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert m.timers == [] and hass.states.get("sensor.einkaufsliste_kochtimer").state == "unknown"
+    assert m.timers == [] and hass.states.get("sensor.einkaufsliste_eigene_version_kochtimer").state == "unknown"
     # Neustart: laufender Timer wird neu gestellt, kurz verpasster klingelt sofort, lange verpasster still
     t2 = m.start_timer(600, "Nudeln")
     m._unsub_timers.pop(t2["id"])()
@@ -4757,7 +4757,7 @@ async def test_view_prefs_essensplan_pro_benutzer(hass, setup, hass_ws_client) -
     """📅 Essensplan anzeigen: eigene Wahl (an UND aus) wird gespeichert."""
     client = await hass_ws_client(hass)
     for i, val in enumerate((False, True), start=1):
-        await client.send_json({"id": i, "type": "einkaufsliste/view/set", "scope": "me", "prefs": {"plan": val}})
+        await client.send_json({"id": i, "type": "einkaufsliste_own/view/set", "scope": "me", "prefs": {"plan": val}})
         res = await client.receive_json()
         assert res["success"], res
         assert res["result"] == {"plan": val}
@@ -4779,11 +4779,11 @@ async def test_jahresrueckblick_zaehler(hass, setup, hass_ws_client) -> None:
         assert res["success"], res
         return res["result"]
 
-    milch = await ws(type="einkaufsliste/item/add", name="Milch", store_id=aldi)
-    brot = await ws(type="einkaufsliste/item/add", name="Brot", store_id=aldi)
+    milch = await ws(type="einkaufsliste_own/item/add", name="Milch", store_id=aldi)
+    brot = await ws(type="einkaufsliste_own/item/add", name="Brot", store_id=aldi)
     for item_id, checked in ((milch["id"], True), (milch["id"], False), (milch["id"], True), (brot["id"], True)):
-        await ws(type="einkaufsliste/item/toggle", item_id=item_id, checked=checked)
-    res = await ws(type="einkaufsliste/year/get")
+        await ws(type="einkaufsliste_own/item/toggle", item_id=item_id, checked=checked)
+    res = await ws(type="einkaufsliste_own/year/get")
     assert res["on"] is True
     assert res["added"] >= 2
     assert res["bought"] == 3
@@ -4791,12 +4791,12 @@ async def test_jahresrueckblick_zaehler(hass, setup, hass_ws_client) -> None:
     assert sum(res["months"]) == 3
     assert res["best_month"] is not None
     # Ausschalten: es wird nichts mehr gezählt
-    await ws(type="einkaufsliste/year/set", on=False)
-    kaese = await ws(type="einkaufsliste/item/add", name="Käse")
-    await ws(type="einkaufsliste/item/toggle", item_id=kaese["id"], checked=True)
+    await ws(type="einkaufsliste_own/year/set", on=False)
+    kaese = await ws(type="einkaufsliste_own/item/add", name="Käse")
+    await ws(type="einkaufsliste_own/item/toggle", item_id=kaese["id"], checked=True)
     assert m.year_summary()["bought"] == 3
     # Zähler löschen
-    await ws(type="einkaufsliste/year/reset")
+    await ws(type="einkaufsliste_own/year/reset")
     assert m.year_summary()["bought"] == 0
 
 
@@ -4804,18 +4804,18 @@ async def test_rezept_quelle_und_karte_am_geschaeft(hass, setup, hass_ws_client)
     """🔗 Rezept-Quelle (nur http/https) und 💳 Kundenkarte am Geschäft."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/add", "name": "Pfannkuchen", "items": [], "source": "https://example.com/pfannkuchen"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/add", "name": "Pfannkuchen", "items": [], "source": "https://example.com/pfannkuchen"})
     rec = (await client.receive_json())["result"]
     assert rec["source"] == "https://example.com/pfannkuchen"
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": rec["id"], "source": "javascript:alert(1)"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": rec["id"], "source": "javascript:alert(1)"})
     assert (await client.receive_json())["result"].get("source") is None
     aldi = m.find_store("Aldi")
-    await client.send_json({"id": 3, "type": "einkaufsliste/card/add", "name": "Aldi Card", "code": "12345", "store_id": aldi})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/card/add", "name": "Aldi Card", "code": "12345", "store_id": aldi})
     card = (await client.receive_json())["result"]
     assert card["store_id"] == aldi
-    await client.send_json({"id": 4, "type": "einkaufsliste/card/update", "card_id": card["id"], "store_id": ""})
+    await client.send_json({"id": 4, "type": "einkaufsliste_own/card/update", "card_id": card["id"], "store_id": ""})
     assert (await client.receive_json())["result"]["store_id"] is None
-    await client.send_json({"id": 5, "type": "einkaufsliste/card/update", "card_id": card["id"], "store_id": "gibtsnicht"})
+    await client.send_json({"id": 5, "type": "einkaufsliste_own/card/update", "card_id": card["id"], "store_id": "gibtsnicht"})
     assert (await client.receive_json())["success"] is False
 
 
@@ -4824,19 +4824,19 @@ async def test_geschaeft_egal_wo_abschalten(hass, setup, hass_ws_client) -> None
     client = await hass_ws_client(hass)
     m = mgr(hass)
     aldi = m.find_store("Aldi")
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "no_any": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "no_any": True})
     res = await client.receive_json()
     assert res["success"], res
     assert m.store_by_id(aldi).get("no_any") is True
     assert any(s["id"] == aldi and s.get("no_any") for s in m.as_dict()["stores"])
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "no_any": False})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "no_any": False})
     assert (await client.receive_json())["success"]
     assert "no_any" not in m.store_by_id(aldi)
 
 
 async def test_nicht_bei_pro_artikel(hass, setup, hass_ws_client) -> None:
     """🚫 „Nicht bei …“: ein „Egal wo“-Artikel fehlt nur in den abgehakten Geschäften (Issue #45)."""
-    from custom_components.einkaufsliste.guest import visible_items  # noqa: PLC0415
+    from custom_components.einkaufsliste_own.guest import visible_items  # noqa: PLC0415
 
     client = await hass_ws_client(hass)
     m = mgr(hass)
@@ -4855,11 +4855,11 @@ async def test_nicht_bei_pro_artikel(hass, setup, hass_ws_client) -> None:
     names = [i["name"] for i in visible_items(m, {"store_id": aldi, "created": ""})]
     assert "Milch" in names and "Cola" not in names
     # ✏️ Bearbeiten per WebSocket: Netto dazu, Unsinn fliegt raus
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/update", "item_id": cola["id"], "not_in": [netto, "gibtsnicht", aldi]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/update", "item_id": cola["id"], "not_in": [netto, "gibtsnicht", aldi]})
     assert (await client.receive_json())["success"]
     assert cola["not_in"] == [netto, aldi]  # Reihenfolge wie die Geschäfte
     # leer = Feld ganz weg
-    await client.send_json({"id": 2, "type": "einkaufsliste/item/update", "item_id": cola["id"], "not_in": []})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/item/update", "item_id": cola["id"], "not_in": []})
     assert (await client.receive_json())["success"]
     assert "not_in" not in cola
     # festes Geschäft: „Nicht bei …“ verschwindet
@@ -4880,7 +4880,7 @@ async def test_nicht_bei_beim_anlegen(hass, setup, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     m = mgr(hass)
     aldi, netto = m.find_store("Aldi"), m.find_store("Netto")
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/add", "name": "Cola", "store_id": None, "not_in": [aldi]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/add", "name": "Cola", "store_id": None, "not_in": [aldi]})
     res = await client.receive_json()
     assert res["success"], res
     cola = m.get_item(res["result"]["id"])
@@ -4888,12 +4888,12 @@ async def test_nicht_bei_beim_anlegen(hass, setup, hass_ws_client) -> None:
     assert not m.shows_in_store(cola, m.store_by_id(aldi)) and m.shows_in_store(cola, m.store_by_id(netto))
     # gelöscht und neu eingetragen ohne Haken-Angabe: gemerkte Haken kommen wieder
     m.remove_item(cola["id"])
-    await client.send_json({"id": 2, "type": "einkaufsliste/item/add", "name": "Cola", "store_id": None})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/item/add", "name": "Cola", "store_id": None})
     res = await client.receive_json()
     assert m.get_item(res["result"]["id"])["not_in"] == [aldi]
     # selbst alle Haken weggenommen (leere Liste): dann wirklich überall
     m.remove_item(res["result"]["id"])
-    await client.send_json({"id": 3, "type": "einkaufsliste/item/add", "name": "Cola", "store_id": None, "not_in": []})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/item/add", "name": "Cola", "store_id": None, "not_in": []})
     res = await client.receive_json()
     assert "not_in" not in m.get_item(res["result"]["id"])
 
@@ -4946,10 +4946,10 @@ async def test_geschaeft_nicht_unter_alle(hass, setup, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     m = mgr(hass)
     aldi = m.find_store("Aldi")
-    await client.send_json({"id": 1, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "not_in_all": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "not_in_all": True})
     assert (await client.receive_json())["success"]
     assert any(s["id"] == aldi and s.get("not_in_all") is True for s in m.as_dict()["stores"])
-    await client.send_json({"id": 2, "type": "einkaufsliste/group/update", "kind": "stores", "group_id": aldi, "not_in_all": False})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/group/update", "kind": "stores", "group_id": aldi, "not_in_all": False})
     assert (await client.receive_json())["success"]
     assert "not_in_all" not in m.store_by_id(aldi)
 
@@ -4959,13 +4959,13 @@ async def test_recipe_cook_note_over_websocket(hass, setup, hass_ws_client):
     m = mgr(hass)
     r = m.add_recipe("Gulasch", [{"name": "Rindfleisch"}], steps="Anbraten\nSchmoren")
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"],
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"],
                             "cook_note": "  weniger   Salz,\n mehr Paprika  "})
     assert (await client.receive_json())["success"]
     assert m.recipe_by_id(r["id"])["cook_note"] == "weniger Salz, mehr Paprika"
     m.update_recipe(r["id"], cook_note="x" * 500)
     assert len(m.recipe_by_id(r["id"])["cook_note"]) == 300
-    await client.send_json({"id": 2, "type": "einkaufsliste/recipe/update", "recipe_id": r["id"], "cook_note": ""})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/recipe/update", "recipe_id": r["id"], "cook_note": ""})
     assert (await client.receive_json())["success"]
     assert "cook_note" not in m.recipe_by_id(r["id"])
     assert m.recipe_by_id(r["id"])["steps"] == "Anbraten\nSchmoren"
@@ -4979,7 +4979,7 @@ async def test_rename_everywhere(hass: HomeAssistant, setup, hass_ws_client) -> 
     m.add_recipe("Müsli", [{"name": "Joghurt"}])
     m.set_favorite("Joghurt", None, True)
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/update", "item_id": it["id"], "name": "Naturjoghurt", "everywhere": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/update", "item_id": it["id"], "name": "Naturjoghurt", "everywhere": True})
     assert (await client.receive_json())["success"]
     assert m.get_item(it["id"])["name"] == "Naturjoghurt"
     assert [ri["name"] for r in m.recipes for ri in r["items"] if r["name"] == "Müsli"] == ["Naturjoghurt"]
@@ -4987,7 +4987,7 @@ async def test_rename_everywhere(hass: HomeAssistant, setup, hass_ws_client) -> 
     assert "naturjoghurt" in keys and "joghurt" not in keys
     assert "naturjoghurt" in m.as_dict()["favorites"]
     # „Nur hier“: das Rezept behält den alten Namen
-    await client.send_json({"id": 2, "type": "einkaufsliste/item/update", "item_id": it["id"], "name": "Griechischer Joghurt"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/item/update", "item_id": it["id"], "name": "Griechischer Joghurt"})
     assert (await client.receive_json())["success"]
     assert [ri["name"] for r in m.recipes for ri in r["items"] if r["name"] == "Müsli"] == ["Naturjoghurt"]
 
@@ -5013,7 +5013,7 @@ async def test_category_learns_words(hass: HomeAssistant, setup) -> None:
 
 def test_opening_logic() -> None:
     """🕒 Idee 859: offen/zu, Mittagspause, Feiertag, Filialen."""
-    from custom_components.einkaufsliste.opening import holiday_name, open_now, store_open, easter
+    from custom_components.einkaufsliste_own.opening import holiday_name, open_now, store_open, easter
     from datetime import date as _d
     assert easter(2026) == _d(2026, 4, 5)
     hol = {"2026-12-25": "1. Weihnachtstag", "2026-08-01": "Bundesfeier"}  # 🎌 kommt jetzt aus dem HA-Feiertagskalender
@@ -5035,28 +5035,28 @@ def test_opening_logic() -> None:
 
 
 async def test_store_open_sensor(hass: HomeAssistant, setup) -> None:
-    """🕒 binary_sensor.einkaufsliste_aldi_offen: unbekannt ohne Zeiten, an/aus mit Zeiten, neue Geschäfte bekommen einen."""
+    """🕒 binary_sensor.einkaufsliste_eigene_version_aldi_offen: unbekannt ohne Zeiten, an/aus mit Zeiten, neue Geschäfte bekommen einen."""
     m = mgr(hass)
     aldi = m.find_store("aldi")
-    assert hass.states.get("binary_sensor.einkaufsliste_aldi_offen").state == "unknown"
+    assert hass.states.get("binary_sensor.einkaufsliste_eigene_version_aldi_offen").state == "unknown"
     m.update_group("stores", aldi, hours=[[["00:00", "23:59"]]] * 7)
     await hass.async_block_till_done()
-    st = hass.states.get("binary_sensor.einkaufsliste_aldi_offen")
+    st = hass.states.get("binary_sensor.einkaufsliste_eigene_version_aldi_offen")
     assert st.state == "on" and st.attributes["offen_bis"] == "23:59"
     m.update_group("stores", aldi, hours=[None] * 6 + [[["00:00", "00:01"]]])
     await hass.async_block_till_done()
-    assert hass.states.get("binary_sensor.einkaufsliste_aldi_offen").state in ("off", "unknown")
+    assert hass.states.get("binary_sensor.einkaufsliste_eigene_version_aldi_offen").state in ("off", "unknown")
     kl = m.add_group("stores", "Kaufland")
     await hass.async_block_till_done()
-    assert hass.states.get("binary_sensor.einkaufsliste_kaufland_offen") is not None
+    assert hass.states.get("binary_sensor.einkaufsliste_eigene_version_kaufland_offen") is not None
     m.remove_group("stores", kl["id"])
     await hass.async_block_till_done()
-    assert hass.states.get("binary_sensor.einkaufsliste_kaufland_offen") is None
+    assert hass.states.get("binary_sensor.einkaufsliste_eigene_version_kaufland_offen") is None
 
 
 async def test_view_calm(hass: HomeAssistant, setup) -> None:
     """🧘 Idee 969: „calm“ ist eine erlaubte Ansicht-Einstellung."""
-    from custom_components.einkaufsliste.manager import _clean_view
+    from custom_components.einkaufsliste_own.manager import _clean_view
     assert _clean_view({"calm": True, "quatsch": True}) == {"calm": True}
 
 
@@ -5064,15 +5064,15 @@ async def test_pdf_share(hass: HomeAssistant, setup, hass_ws_client, hass_client
     """📄 Karte schickt eine PDF, Home Assistant hält sie per Zufalls-Link 10 Minuten bereit (für die HA-App)."""
     import base64
 
-    from custom_components.einkaufsliste.pdf_share import PDF_KEEP, PDF_TTL, get_pdf, store_pdf
+    from custom_components.einkaufsliste_own.pdf_share import PDF_KEEP, PDF_TTL, get_pdf, store_pdf
 
     client = await hass_ws_client(hass)
     pdf = b"%PDF-1.4\n% Test\n%%EOF\n"
-    await client.send_json({"id": 1, "type": "einkaufsliste/pdf/store", "data": base64.b64encode(pdf).decode(), "name": "Einkaufsliste-Käse & Co.pdf"})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/pdf/store", "data": base64.b64encode(pdf).decode(), "name": "Einkaufsliste-Käse & Co.pdf"})
     res = await client.receive_json()
     assert res["success"], res
     url = res["result"]["url"]
-    assert url.startswith("/api/einkaufsliste/pdf/") and "/Einkaufsliste-Kaese-Co.pdf?authSig=" in url
+    assert url.startswith("/api/einkaufsliste_own/pdf/") and "/Einkaufsliste-Kaese-Co.pdf?authSig=" in url
     web = await hass_client_no_auth()
     resp = await web.get(url)
     assert resp.status == 200
@@ -5081,12 +5081,12 @@ async def test_pdf_share(hass: HomeAssistant, setup, hass_ws_client, hass_client
     assert resp.headers["Content-Type"].startswith("application/pdf")
     assert await resp.read() == pdf
     # falscher Schlüssel → nichts
-    resp = await web.get("/api/einkaufsliste/pdf/AAAAAAAAAAAAAAAAAAAAAAAAAAAA/x.pdf")
+    resp = await web.get("/api/einkaufsliste_own/pdf/AAAAAAAAAAAAAAAAAAAAAAAAAAAA/x.pdf")
     assert resp.status == 401
     # keine PDF / kaputt → Fehler
-    await client.send_json({"id": 2, "type": "einkaufsliste/pdf/store", "data": base64.b64encode(b"<html>").decode()})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/pdf/store", "data": base64.b64encode(b"<html>").decode()})
     assert not (await client.receive_json())["success"]
-    await client.send_json({"id": 3, "type": "einkaufsliste/pdf/store", "data": "%%%kein base64"})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/pdf/store", "data": "%%%kein base64"})
     assert not (await client.receive_json())["success"]
     # abgelaufen und höchstens PDF_KEEP gleichzeitig
     token = url.split("?")[0].split("/")[4]
@@ -5105,11 +5105,11 @@ async def test_war_nicht_da(hass, setup, hass_ws_client) -> None:
 
     m = mgr(hass)
     aldi = m.find_store("Aldi")
-    bought = async_capture_events(hass, "einkaufsliste_item_bought")
+    bought = async_capture_events(hass, "einkaufsliste_own_item_bought")
     it = m.add_item("Kokosmilch", store_id=aldi)
     m.mark_out(it["id"])
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/gone", "item_id": it["id"]})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/gone", "item_id": it["id"]})
     assert (await client.receive_json())["success"]
     assert it["gone_at"] and it["out_at"] is None and not it["checked"]  # „war aus“ wird ersetzt
     stats_before = m.year_stats.get(str(dt_util.now().year), {}).get("bought", 0)
@@ -5210,15 +5210,15 @@ async def test_angebote_melden_link(hass, setup) -> None:
 
 def test_view_prefs_erledigt() -> None:
     """✔️ „Erledigt“ ausblenden / eingeklappt starten wird gespeichert (für alle und pro Benutzer)."""
-    from custom_components.einkaufsliste.manager import _clean_view
+    from custom_components.einkaufsliste_own.manager import _clean_view
 
     assert _clean_view({"done": False, "done_open": 0, "quatsch": True}) == {"done": False, "done_open": False}
 
 
 async def test_international_currency_location_details(hass: HomeAssistant, setup) -> None:
     """🌍 Beträge in jeder Schreibweise, 📍 Standort + Land am Sensor, 🤖 details je Artikel, 🏷️ CH-Eigenmarken."""
-    from custom_components.einkaufsliste.manager import _money_value, split_address
-    from custom_components.einkaufsliste import barcode
+    from custom_components.einkaufsliste_own.manager import _money_value, split_address
+    from custom_components.einkaufsliste_own import barcode
     assert [_money_value(x) for x in ("23,40", "23.40", "1.234,50", "1'234.50", "CHF 12.50", "£12.50", "12,5 €")] == [23.4, 23.4, 1234.5, 1234.5, 12.5, 12.5, 12.5]
     assert split_address("Bahnhofstr. 1, 8001 Zürich") == ("8001", "Zürich")
     assert split_address("Musterweg 2") == (None, None)
@@ -5278,7 +5278,7 @@ async def test_holidays_from_ha_calendar(hass: HomeAssistant, setup) -> None:
 
 async def test_geo_stores_without_zone(hass: HomeAssistant, setup, monkeypatch) -> None:
     """📍 Adresse -> Punkt (einmal nachschlagen, merken), Filialen einzeln, Datenschutz = nichts fragen."""
-    from custom_components.einkaufsliste import manager as manager_mod
+    from custom_components.einkaufsliste_own import manager as manager_mod
     m = mgr(hass)
     asked: list[tuple[str, str | None]] = []
 
@@ -5338,13 +5338,13 @@ async def test_geo_point_for_store(hass: HomeAssistant, setup) -> None:
     assert m.geo_point(aldi) is None
     st = next(s for s in m.stores if s["id"] == aldi)
     st["address"] = "Via Nassa 22, 6900 Lugano"
-    from custom_components.einkaufsliste.geocode import geo_key
+    from custom_components.einkaufsliste_own.geocode import geo_key
     m.geo[geo_key(st["address"], m._geo_country(st, None))] = [46.0051, 8.9511]
     assert m.geo_point(aldi) == [46.0051, 8.9511]
 
 
 async def test_kochmodus_anzeige(hass, setup, hass_ws_client, freezer) -> None:
-    """📺 Kochmodus meldet Rezept + Schritt: sensor.einkaufsliste_kochmodus für die Anzeige-Karte (Fire TV), ohne Paket an die Karten."""
+    """📺 Kochmodus meldet Rezept + Schritt: sensor.einkaufsliste_eigene_version_kochmodus für die Anzeige-Karte (Fire TV), ohne Paket an die Karten."""
     client = await hass_ws_client(hass)
     m = mgr(hass)
     nid = 0
@@ -5358,14 +5358,14 @@ async def test_kochmodus_anzeige(hass, setup, hass_ws_client, freezer) -> None:
         return res.get("result")
 
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_kochmodus")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus")
     assert st is not None and st.state == "aus" and st.attributes["aktiv"] is False
     pushes = m.stat_changes
-    await ws(type="einkaufsliste/cook/set", sid="a1", recipe_id="r1", name="Lasagne", step=2, total=5,
+    await ws(type="einkaufsliste_own/cook/set", sid="a1", recipe_id="r1", name="Lasagne", step=2, total=5,
              text="Hackfleisch anbraten", next="Soße kochen", persons=4, unit="Personen",
              items=["500 g Hack", "1 Zwiebel"], done=[1], heat=["🔥 Backofen 180 °C Umluft, 30 Min"], note="weniger Salz")
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_kochmodus")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus")
     assert st.state == "Lasagne"
     a = st.attributes
     assert a["aktiv"] is True and a["schritt"] == 2 and a["schritte"] == 5 and a["personen"] == 4
@@ -5375,28 +5375,28 @@ async def test_kochmodus_anzeige(hass, setup, hass_ws_client, freezer) -> None:
     assert a["foto_schluessel"] is None
     assert m.stat_changes == pushes  # ⚡ kein Speichern, kein Paket an alle Karten
     seit = a["seit"]
-    await ws(type="einkaufsliste/cook/set", sid="a1", recipe_id="r1", name="Lasagne", step=3, total=5, text="Soße kochen", photo_key="Rezept#r1#S2")
+    await ws(type="einkaufsliste_own/cook/set", sid="a1", recipe_id="r1", name="Lasagne", step=3, total=5, text="Soße kochen", photo_key="Rezept#r1#S2")
     await hass.async_block_till_done()
-    a = hass.states.get("sensor.einkaufsliste_kochmodus").attributes
+    a = hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus").attributes
     assert a["schritt"] == 3 and a["seit"] == seit and a["zutaten"] == []
     assert a["foto_schluessel"] == "rezept#r1#s2"  # 📷 klein geschrieben wie bei den Fotos
     # Ein anderes Koch-Fenster schließt: Anzeige bleibt (gemeldet ist ja „a1“)
-    await ws(type="einkaufsliste/cook/clear", sid="zz")
+    await ws(type="einkaufsliste_own/cook/clear", sid="zz")
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kochmodus").state == "Lasagne"
-    await ws(type="einkaufsliste/cook/clear", sid="a1")
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus").state == "Lasagne"
+    await ws(type="einkaufsliste_own/cook/clear", sid="a1")
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kochmodus").state == "aus"
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus").state == "aus"
     # Ohne Namen geht es nicht, zu große Schritte werden gekappt
-    await ws(ok=False, type="einkaufsliste/cook/set", name="")
-    await ws(type="einkaufsliste/cook/set", sid="b", name="Ei", step=9, total=3)
+    await ws(ok=False, type="einkaufsliste_own/cook/set", name="")
+    await ws(type="einkaufsliste_own/cook/set", sid="b", name="Ei", step=9, total=3)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kochmodus").attributes["schritt"] == 3
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus").attributes["schritt"] == 3
     # Tab einfach zu, ohne Schließen: nach 6 Stunden geht die Anzeige von selbst aus
     freezer.tick(timedelta(hours=6, minutes=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_kochmodus").state == "aus" and m.cooking is None
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_kochmodus").state == "aus" and m.cooking is None
 
 
 # ---------------------------------------------------------------- 🆕 Beta 2.76.28
@@ -5429,7 +5429,7 @@ async def test_basics_list(hass, setup):
 def test_mealie_zip_and_schema_json():
     """🍲 Mealie-Export (.zip mit Bild) und schema.org-JSON werden gelesen."""
     import io, json, zipfile
-    from custom_components.einkaufsliste.recipe_import import OwnFormat, parse_recipe_file
+    from custom_components.einkaufsliste_own.recipe_import import OwnFormat, parse_recipe_file
 
     mealie = {
         "name": "Ofenkartoffeln", "recipeServings": 4, "totalTime": "PT45M",
@@ -5465,14 +5465,14 @@ def test_mealie_zip_and_schema_json():
     assert recs[0]["name"] == "Pfannkuchen" and len(recs[0]["items"]) == 2
 
     with pytest.raises(OwnFormat):
-        parse_recipe_file(json.dumps({"einkaufsliste_rezepte": 1, "recipes": []}).encode(), "x.json")
+        parse_recipe_file(json.dumps({"einkaufsliste_own_rezepte": 1, "recipes": []}).encode(), "x.json")
     with pytest.raises(ValueError):
         parse_recipe_file(b"", "x.json")
 
 
 def test_heat_from_steps():
     """🔥 Backofen & Airfryer aus den Schritten herauslesen."""
-    from custom_components.einkaufsliste.recipe_heat import guess_heat
+    from custom_components.einkaufsliste_own.recipe_heat import guess_heat
 
     rows = guess_heat([
         "Backofen auf 180 °C Umluft vorheizen.",
@@ -5495,8 +5495,8 @@ async def test_basics_one_list_moves_old_marks(hass, hass_storage):
     """🧂 Nur noch EIN Grundvorrat: alte 🧂-Haken in Rezepten wandern einmal auf die zentrale Liste, „abgewählt“ fällt weg."""
     await hass.config.async_set_time_zone(TZ)
     rec = {"id": "r1", "name": "Suppe", "items": [{"name": "Pfeffer", "no_basic": True}, {"name": "Lauch", "basic": True}], "steps": None}
-    hass_storage["einkaufsliste.data"] = {
-        "version": 1, "key": "einkaufsliste.data",
+    hass_storage["einkaufsliste_own.data"] = {
+        "version": 1, "key": "einkaufsliste_own.data",
         "data": {"stores": [], "categories": [], "history": {}, "items": [], "recipes": [rec],
                  "last_cleanup": dt_util.utcnow().isoformat(), "basics": ["Salz"], "basics_on": False},
     }
@@ -5504,7 +5504,7 @@ async def test_basics_one_list_moves_old_marks(hass, hass_storage):
     hass.config.components.update({"frontend", "lovelace"})
     entry = MockConfigEntry(domain=DOMAIN, options={"cleanup_weekday": 6, "cleanup_time": "03:00:00", "min_age_days": 7})
     entry.add_to_hass(hass)
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url"):
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url"):
         assert await hass.config_entries.async_setup(entry.entry_id)
     m = mgr(hass)
     items = {i["name"]: i for i in m.recipes[0]["items"]}
@@ -5524,7 +5524,7 @@ async def test_recipe_basic_mark_goes_to_central_list(hass, setup):
 def test_mealie_export_with_underscores():
     """🍲 Echter Mealie-Export (Felder mit Unterstrich, z. B. „recipe_ingredient“) – Rudis Lasagne aus Issue #24."""
     import json
-    from custom_components.einkaufsliste.recipe_import import parse_recipe_file
+    from custom_components.einkaufsliste_own.recipe_import import parse_recipe_file
 
     unit = lambda name, abbr="": {"name": name, "abbreviation": abbr}  # noqa: E731
     ing = lambda q, u, food, note="": {"quantity": q, "unit": u, "food": {"name": food}, "note": note, "display": "", "title": None, "original_text": None}  # noqa: E731
@@ -5553,7 +5553,7 @@ def test_mealie_export_with_underscores():
 
 def test_link_import_servings_and_nutrition():
     """🍽️ Chefkoch & Co.: Portionen und 🧮 Nährwerte aus dem schema.org-Rezept der Seite."""
-    from custom_components.einkaufsliste.recipe_import import parse_html
+    from custom_components.einkaufsliste_own.recipe_import import parse_html
 
     page = """<script type="application/ld+json">{"@type":"Recipe","name":"Lasagne Bolognese","recipeYield":"4 Portionen",
       "recipeIngredient":["8 Lasagneplatte(n)","600 g Hackfleisch, gemischtes","2 EL Butter"],
@@ -5567,7 +5567,7 @@ def test_link_import_servings_and_nutrition():
 
 def test_clean_nutrition():
     """🧮 Nährwerte: nur bekannte Felder, Zahlen im sinnvollen Bereich, kJ werden zu kcal."""
-    from custom_components.einkaufsliste.nutrition import clean_nutrition, nutrition_from_schema
+    from custom_components.einkaufsliste_own.nutrition import clean_nutrition, nutrition_from_schema
 
     assert clean_nutrition({"kcal": "898,4", "fat": 55.25, "foo": 3, "protein": -1, "salt": "abc"}) == {"kcal": 898, "fat": 55.2}
     assert clean_nutrition({}) is None and clean_nutrition("x") is None
@@ -5599,10 +5599,10 @@ async def test_ai_nutrition(hass, setup, hass_ws_client):
 
     hass.services.async_register("conversation", "process", process, supports_response=SupportsResponse.ONLY)
     hass.states.async_set("conversation.test_ki", "unknown")
-    msg = {"type": "einkaufsliste/ai/nutrition", "items": ["250 g Mehl", "3 Eier", "500 ml Milch"], "servings": 4}
+    msg = {"type": "einkaufsliste_own/ai/nutrition", "items": ["250 g Mehl", "3 Eier", "500 ml Milch"], "servings": 4}
     await client.send_json({"id": 1, **msg})
     assert "aus" in (await client.receive_json())["error"]["message"]
-    await client.send_json({"id": 2, "type": "einkaufsliste/ai/agent", "entity_id": "conversation.test_ki"})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/ai/agent", "entity_id": "conversation.test_ki"})
     assert (await client.receive_json())["success"]
     await client.send_json({"id": 3, **msg})
     res = await client.receive_json()
@@ -5677,7 +5677,7 @@ async def test_service_get_update_and_groups(hass, setup):
 # ---------------------------------------------------------------- 🆕 Beta 2.76.29
 async def test_offers_foreign_store(hass, setup, aioclient_mock) -> None:
     """🌍 #43: Geschäft im Nachbarland (Land + PLZ aus der Adresse) wird zusätzlich auf marktguru.<land> gesucht."""
-    from custom_components.einkaufsliste import offers as mod
+    from custom_components.einkaufsliste_own import offers as mod
     m = mgr(hass)
     hass.config.country = "AT"
     kauf = m.store_by_id(m.ensure_group("stores", "Kaufland")["id"])
@@ -5697,7 +5697,7 @@ async def test_offers_foreign_store(hass, setup, aioclient_mock) -> None:
     aioclient_mock.get("https://api.marktguru.de/api/v1/offers/search",
                        json={"results": [off(2, "Kaufland", 1.49), off(3, "Lidl", 1.39)]})
     m.offers_cfg = {"enabled": True, "zip": "6900", "stores": [], "hours": 6, "key": "KEYAT", "keys": {"de": "KEYDE"}}
-    with patch("custom_components.einkaufsliste.offers.asyncio.sleep"):
+    with patch("custom_components.einkaufsliste_own.offers.asyncio.sleep"):
         res = await m.offers.run()
     assert res["ok"]
     butter = m.offers_data["butter"]
@@ -5752,7 +5752,7 @@ async def test_timer_notify(hass, setup) -> None:
 
 async def test_photo_search_new_then_old(hass, setup, aioclient_mock):
     """🔎 Neue OFF-Suche ohne Bild-Adresse → Foto über den Barcode; neue Suche kaputt → alte als Ersatz; Name + Notiz zusätzlich."""
-    from custom_components.einkaufsliste.barcode import async_search_photos
+    from custom_components.einkaufsliste_own.barcode import async_search_photos
     m = mgr(hass)
     base = "https://images.openfoodfacts.org/images/products/"
     aioclient_mock.get("https://search.openfoodfacts.org/search", json={"hits": [{"code": "42", "product_name": "Brezel"}]})
@@ -5780,7 +5780,7 @@ async def test_photo_search_new_then_old(hass, setup, aioclient_mock):
 
 
 async def test_rezepte_sensor(hass, setup, hass_ws_client) -> None:
-    """👨‍🍳 sensor.einkaufsliste_rezepte: Anzahl + Namen (A–Z) + 📅 diese Woche – für eine input_select-Automation."""
+    """👨‍🍳 sensor.einkaufsliste_eigene_version_rezepte: Anzahl + Namen (A–Z) + 📅 diese Woche – für eine input_select-Automation."""
     client = await hass_ws_client(hass)
     nid = 0
 
@@ -5793,32 +5793,32 @@ async def test_rezepte_sensor(hass, setup, hass_ws_client) -> None:
         return res.get("result")
 
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_rezepte")
     assert st is not None and st.state == "0" and st.attributes["rezepte"] == []
-    await ws(type="einkaufsliste/recipe/add", name="Lasagne")
-    r2 = await ws(type="einkaufsliste/recipe/add", name="Apfelkuchen")
+    await ws(type="einkaufsliste_own/recipe/add", name="Lasagne")
+    r2 = await ws(type="einkaufsliste_own/recipe/add", name="Apfelkuchen")
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_rezepte")
     assert st.state == "2" and st.attributes["rezepte"] == ["Apfelkuchen", "Lasagne"]
     assert st.attributes["diese_woche"] == []
     rid = (r2.get("recipe") or r2)["id"]
-    await ws(type="einkaufsliste/recipe/update", recipe_id=rid, name="Zwiebelkuchen", plan="week")
+    await ws(type="einkaufsliste_own/recipe/update", recipe_id=rid, name="Zwiebelkuchen", plan="week")
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_rezepte")
     assert st.attributes["rezepte"] == ["Lasagne", "Zwiebelkuchen"] and st.attributes["diese_woche"] == ["Zwiebelkuchen"]
     # ⚡ Ein Artikel ändert nichts an den Rezepten → Sensor wird nicht neu geschrieben
     before = st.last_updated
-    await ws(type="einkaufsliste/item/add", name="Milch")
+    await ws(type="einkaufsliste_own/item/add", name="Milch")
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_rezepte").last_updated == before
-    await ws(type="einkaufsliste/recipe/remove", recipe_id=rid)
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_rezepte").last_updated == before
+    await ws(type="einkaufsliste_own/recipe/remove", recipe_id=rid)
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_rezepte")
     assert st.state == "1" and st.attributes["rezepte"] == ["Lasagne"] and st.attributes["diese_woche"] == []
 
 
 async def test_rezepte_sensor_gruppen(hass, setup, hass_ws_client) -> None:
-    """🏷️ 2.76.33-beta.1: sensor.einkaufsliste_rezepte schickt die Rezept-Gruppe mit – Attribut „gruppen“ = {Name: Gruppen-id},
+    """🏷️ 2.76.33-beta.1: sensor.einkaufsliste_eigene_version_rezepte schickt die Rezept-Gruppe mit – Attribut „gruppen“ = {Name: Gruppen-id},
     nur Rezepte mit Gruppe; nicht im Verlauf. Gruppe ändern schreibt den Sensor neu."""
     client = await hass_ws_client(hass)
     nid = 0
@@ -5832,22 +5832,22 @@ async def test_rezepte_sensor_gruppen(hass, setup, hass_ws_client) -> None:
         return res.get("result")
 
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_rezepte")
     assert st.attributes["gruppen"] == {}
-    from custom_components.einkaufsliste.sensor import RezepteSensor
+    from custom_components.einkaufsliste_own.sensor import RezepteSensor
     assert "gruppen" in RezepteSensor._unrecorded_attributes
-    r1 = await ws(type="einkaufsliste/recipe/add", name="Fanta Kuchen", group="kuchen")
-    await ws(type="einkaufsliste/recipe/add", name="Lasagne")
+    r1 = await ws(type="einkaufsliste_own/recipe/add", name="Fanta Kuchen", group="kuchen")
+    await ws(type="einkaufsliste_own/recipe/add", name="Lasagne")
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.einkaufsliste_rezepte")
+    st = hass.states.get("sensor.einkaufsliste_eigene_version_rezepte")
     assert st.attributes["gruppen"] == {"Fanta Kuchen": "kuchen"}
     rid = (r1.get("recipe") or r1)["id"]
-    await ws(type="einkaufsliste/recipe/update", recipe_id=rid, group="gebaeck")
+    await ws(type="einkaufsliste_own/recipe/update", recipe_id=rid, group="gebaeck")
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_rezepte").attributes["gruppen"] == {"Fanta Kuchen": "gebaeck"}
-    await ws(type="einkaufsliste/recipe/update", recipe_id=rid, group=None)
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_rezepte").attributes["gruppen"] == {"Fanta Kuchen": "gebaeck"}
+    await ws(type="einkaufsliste_own/recipe/update", recipe_id=rid, group=None)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.einkaufsliste_rezepte").attributes["gruppen"] == {}
+    assert hass.states.get("sensor.einkaufsliste_eigene_version_rezepte").attributes["gruppen"] == {}
 
 
 # ---------------------------------------------------------------- 🆕 Beta 2.76.30-beta.10
@@ -5891,7 +5891,7 @@ async def test_umbenennen_auf_bekanntes_produkt(hass: HomeAssistant, setup, hass
     it = m.add_item("Milch?")
     assert "milch?" in {p["key"] for p in m.products()}
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/item/update", "item_id": it["id"], "name": "Milch", "everywhere": True})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/item/update", "item_id": it["id"], "name": "Milch", "everywhere": True})
     res = await client.receive_json()
     assert res["success"], res
     assert m.get_item(it["id"])["name"] == "Milch"
@@ -5903,14 +5903,14 @@ async def test_umbenennen_auf_bekanntes_produkt(hass: HomeAssistant, setup, hass
     m.set_checked(butter["id"], True)
     b2 = m.add_item("Butter?")
     m.add_recipe("Kuchen", [{"name": "Butter?"}])
-    await client.send_json({"id": 2, "type": "einkaufsliste/item/update", "item_id": b2["id"], "name": "Butter", "everywhere": True})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/item/update", "item_id": b2["id"], "name": "Butter", "everywhere": True})
     res = await client.receive_json()
     assert not res["success"] and "Zusammenführen" in res["error"]["message"]
     assert m.get_item(butter["id"])["checked"] is True  # abgebrochen = nichts weggeräumt
     # eine OFFENE „Milch“ ist ein echter Doppelter: da bleibt der Hinweis
     m.set_checked(it["id"], False)
     m3 = m.add_item("Milch??")
-    await client.send_json({"id": 3, "type": "einkaufsliste/item/update", "item_id": m3["id"], "name": "Milch", "everywhere": True})
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/item/update", "item_id": m3["id"], "name": "Milch", "everywhere": True})
     res = await client.receive_json()
     assert not res["success"] and "gibt es schon" in res["error"]["message"]
 
@@ -5925,7 +5925,7 @@ async def test_menge_merken_aus(hass: HomeAssistant, setup, hass_ws_client) -> N
     assert m.add_item("Joghurt")["quantity"] == "3x"  # an: wie bisher
     m.set_checked(it["id"], True)
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": "einkaufsliste/qty_memory/set", "on": False})
+    await client.send_json({"id": 1, "type": "einkaufsliste_own/qty_memory/set", "on": False})
     assert (await client.receive_json())["success"]
     assert m.qty_memory is False and m.as_dict()["settings"]["qty_memory"] is False
     assert m.add_item("Joghurt")["quantity"] == "1x"

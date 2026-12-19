@@ -1,5 +1,5 @@
 {
-  "name": "einkaufsliste-ui-test",
+  "name": "einkaufsliste-own-ui-test",
   "private": true,
   "type": "module",
   "description": "Oberflächen-Test der Karte (Browser ohne Home Assistant)",

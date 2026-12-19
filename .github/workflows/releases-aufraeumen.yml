@@ -9,7 +9,7 @@ on:
   workflow_run:
     workflows: ["Release automatisch anlegen"]
     types: [completed]
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:

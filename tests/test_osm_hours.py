@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.einkaufsliste.osm_hours import async_search_hours, parse_opening_hours, parse_osm_ref
+from custom_components.einkaufsliste_own.osm_hours import async_search_hours, parse_opening_hours, parse_osm_ref
 
 
 def test_parse_simple_week():
@@ -48,7 +48,7 @@ async def test_search(hass):
     session = MagicMock()
     session.post = AsyncMock(return_value=resp)
     manager = MagicMock(privacy=False)
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session):
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session):
         res = await async_search_hours(hass, manager, "K&K")
     assert [r["place"] for r in res] and len(res) == 2
     assert any(r["hours"] and r["hours"][0] == [["07:00", "21:00"]] for r in res)
@@ -72,7 +72,7 @@ async def test_search_falls_back_to_next_server(hass):
     good.json = AsyncMock(return_value={"elements": [{"lat": 52.1, "lon": 7.4, "tags": {"name": "K&K", "opening_hours": "Mo-Sa 08:00-20:00"}}]})
     session = MagicMock()
     session.post = AsyncMock(side_effect=[bad, good])
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session):
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session):
         res = await async_search_hours(hass, MagicMock(privacy=False), "K&K")
     assert len(res) == 1 and session.post.call_count == 2
 
@@ -82,8 +82,8 @@ async def test_search_all_servers_down(hass):
     bad = MagicMock(status=504)
     session = MagicMock()
     session.post = AsyncMock(return_value=bad)
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session), \
-         patch("custom_components.einkaufsliste.osm_hours._pause", AsyncMock()) as pause:
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session), \
+         patch("custom_components.einkaufsliste_own.osm_hours._pause", AsyncMock()) as pause:
         with pytest.raises(ValueError, match=r"überlastet \(overpass-api.de: überlastet \(504\)"):
             await async_search_hours(hass, MagicMock(privacy=False), "K&K")
     assert session.post.call_count == 6 and pause.call_count == 1
@@ -96,8 +96,8 @@ async def test_search_busy_then_ok(hass):
     good.json = AsyncMock(return_value={"elements": [{"lat": 52.1, "lon": 7.4, "tags": {"name": "K&K"}}]})
     session = MagicMock()
     session.post = AsyncMock(side_effect=[bad, bad, bad, good])
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session), \
-         patch("custom_components.einkaufsliste.osm_hours._pause", AsyncMock()):
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session), \
+         patch("custom_components.einkaufsliste_own.osm_hours._pause", AsyncMock()):
         res = await async_search_hours(hass, MagicMock(privacy=False), "K&K")
     assert len(res) == 1
 
@@ -106,7 +106,7 @@ async def test_search_unreachable_suggests_number(hass):
     import aiohttp
     session = MagicMock()
     session.post = AsyncMock(side_effect=aiohttp.ClientError("weg"))
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session):
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session):
         with pytest.raises(ValueError, match="nicht erreichbar.*OSM-Nummer"):
             await async_search_hours(hass, MagicMock(privacy=False), "K&K")
     assert session.post.call_count == 3  # nicht erreichbar = kein zweiter Durchgang
@@ -143,7 +143,7 @@ async def test_search_by_ref_and_center(hass):
     session = MagicMock()
     session.get = AsyncMock(side_effect=[way, node])
     session.post = AsyncMock()
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session):
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session):
         res = await async_search_hours(hass, MagicMock(privacy=False), "W304790824", center=[46.001, 8.951])
         assert session.get.call_args.args[0].endswith("/way/304790824/full.json") and not session.post.called
         assert res[0]["name"] == "Coop" and res[0]["hours"][0] == [["08:00", "18:30"]] and res[0]["distance_km"] == 0.0
@@ -160,7 +160,7 @@ async def test_search_by_ref_falls_back_to_overpass(hass):
     session = MagicMock()
     session.get = AsyncMock(side_effect=aiohttp.ClientError("weg"))
     session.post = AsyncMock(return_value=resp)
-    with patch("custom_components.einkaufsliste.osm_hours.async_get_clientsession", return_value=session):
+    with patch("custom_components.einkaufsliste_own.osm_hours.async_get_clientsession", return_value=session):
         res = await async_search_hours(hass, MagicMock(privacy=False), "W304790824")
         assert "way(304790824)" in session.post.call_args.kwargs["data"]["data"] and res[0]["name"] == "Coop"
         await async_search_hours(hass, MagicMock(privacy=False), "Coop", center=[46.00512, 8.95111])

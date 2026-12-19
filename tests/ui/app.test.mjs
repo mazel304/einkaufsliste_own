@@ -2,15 +2,15 @@
 import { chromium } from "playwright";
 import http from "http"; import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const OUT = process.env.OUT || ""; const www = path.join(root, "custom_components/einkaufsliste/www");
+const OUT = process.env.OUT || ""; const www = path.join(root, "custom_components/einkaufsliste_own/www");
 const log = [];
 const srv = http.createServer(async (q, r) => {
   const url = q.url.split("?")[0]; let body = "";
   for await (const c of q) body += c;
   log.push(`${q.method} ${url}`);
-  if (url === "/einkaufsliste/app/") { r.setHeader("content-type", "text/html"); return r.end(fs.readFileSync(path.join(www, "app/index.html"), "utf8").replaceAll("__EL_VERSION__", "test")); }
-  if (url.startsWith("/einkaufsliste/app/")) { const f = path.join(www, "app", url.slice(19)); try { r.setHeader("content-type", f.endsWith(".js") ? "text/javascript" : "application/octet-stream"); return r.end(fs.readFileSync(f)); } catch (e) { r.statusCode = 404; return r.end(); } }
-  if (url.startsWith("/einkaufsliste/files/")) { const f = path.join(www, url.slice(21)); try { r.setHeader("content-type", f.endsWith(".js") ? "text/javascript" : "application/json"); return r.end(fs.readFileSync(f)); } catch (e) { r.statusCode = 404; return r.end(); } }
+  if (url === "/einkaufsliste_own/app/") { r.setHeader("content-type", "text/html"); return r.end(fs.readFileSync(path.join(www, "app/index.html"), "utf8").replaceAll("__EL_VERSION__", "test")); }
+  if (url.startsWith("/einkaufsliste_own/app/")) { const f = path.join(www, "app", url.slice(19)); try { r.setHeader("content-type", f.endsWith(".js") ? "text/javascript" : "application/octet-stream"); return r.end(fs.readFileSync(f)); } catch (e) { r.statusCode = 404; return r.end(); } }
+  if (url.startsWith("/einkaufsliste_own/files/")) { const f = path.join(www, url.slice(21)); try { r.setHeader("content-type", f.endsWith(".js") ? "text/javascript" : "application/json"); return r.end(fs.readFileSync(f)); } catch (e) { r.statusCode = 404; return r.end(); } }
   r.setHeader("content-type", "application/json");
   if (url === "/auth/providers") return r.end(JSON.stringify({ providers: [{ name: "Home Assistant Local", id: null, type: "homeassistant" }], preselect_remember_me: false }));
   if (url === "/auth/login_flow") return r.end(JSON.stringify({ type: "form", flow_id: "f1", handler: ["homeassistant", null], step_id: "init", data_schema: [{ name: "username", type: "string" }, { name: "password", type: "string" }], errors: {} }));
@@ -26,7 +26,7 @@ const srv = http.createServer(async (q, r) => {
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 const p = await b.newPage({ viewport: { width: 400, height: 760 }, deviceScaleFactor: 2, locale: "de-DE" });
 const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
-await p.goto(`http://localhost:${srv.address().port}/einkaufsliste/app/`); await p.waitForTimeout(600);
+await p.goto(`http://localhost:${srv.address().port}/einkaufsliste_own/app/`); await p.waitForTimeout(600);
 if (OUT) await p.screenshot({ path: `${OUT}/1-start.png` });
 const res = {};
 res.haBtn = await p.locator("#haLoginBtn").count();
@@ -53,7 +53,7 @@ check("Anmelden: eigenes Formular mit Benutzer + Passwort, alter Weg als Knopf",
 check("Falsches Passwort: Meldung, Benutzername bleibt stehen", /stimmt nicht/.test(res.err || "") && res.keepUser === "marco");
 check("2-Faktor: Code-Feld (Einmal-Code fürs Handy)", res.mfa.join() === "code:one-time-code");
 check("Geschafft: Schlüssel gespeichert, Formular weg", /"refresh":"R1"/.test(res.auth) && res.formGone);
-check("Nur /einkaufsliste/*, /auth/* und /api/websocket gebraucht (kein /frontend_latest, /static, /einkaufsliste_files)", res.calls.every((x) => /^(GET|POST) \/(einkaufsliste\/|auth\/|api\/websocket$)/.test(x)));
+check("Nur /einkaufsliste_own/*, /auth/* und /api/websocket gebraucht (kein /frontend_latest, /static, /einkaufsliste_own_files)", res.calls.every((x) => /^(GET|POST) \/(einkaufsliste_own\/|auth\/|api\/websocket$)/.test(x)));
 check("🍟 Airfryer Control: Kochmodus-Knopf auch in der Offline-App (nur dieser Dienst + Melde-Dienste werden gemerkt)", res.fryer.ok && res.fryer.keys.join() === "airfryer_control,notify" && !!res.fryer.saved.airfryer_control);
 check("📱 Timer-Meldung: Offline-App kennt die Handys (nur Namen, ohne Beschreibung)", res.fryer.notify.includes("mobile_app_marcos_handy") && !res.fryer.slim && !!res.fryer.saved.notify?.mobile_app_marcos_handy);
 check("keine JavaScript-Fehler", errs.length === 0);

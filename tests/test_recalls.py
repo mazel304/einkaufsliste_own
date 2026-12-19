@@ -9,8 +9,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.einkaufsliste import recalls as mod
-from custom_components.einkaufsliste.const import DOMAIN
+from custom_components.einkaufsliste_own import recalls as mod
+from custom_components.einkaufsliste_own.const import DOMAIN
 
 FEED = """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>Lebensmittelwarnung.de - Alle Bundesländer</title>
@@ -44,7 +44,7 @@ async def m(hass: HomeAssistant):
     entry = MockConfigEntry(domain=DOMAIN, title="Einkaufsliste")
     entry.add_to_hass(hass)
     from unittest.mock import patch
-    with patch("custom_components.einkaufsliste.frontend.add_extra_js_url"):
+    with patch("custom_components.einkaufsliste_own.frontend.add_extra_js_url"):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     return hass.data[DOMAIN]["manager"]
@@ -64,7 +64,7 @@ def test_parse_feed_and_match():
 
 async def test_recall_hit_notifies_once(hass: HomeAssistant, m, aioclient_mock) -> None:
     events = []
-    hass.bus.async_listen("einkaufsliste_rueckruf", lambda e: events.append(e.data))
+    hass.bus.async_listen("einkaufsliste_own_rueckruf", lambda e: events.append(e.data))
     kaffee = m.add_item("Kaffee")
     m.set_checked(kaffee["id"], True)  # gekauft
     m.add_item("Milch")  # offen, nicht gekauft – zählt nicht
@@ -149,11 +149,11 @@ async def test_dismiss_and_purchase_remove_over_real_websocket(hass: HomeAssista
     m.recalls.check(mod.parse_feed(_feed()))
     hit_id = m.recalls_info()["hits"][0]["id"]
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 7, "type": "einkaufsliste/recalls/dismiss", "recall_id": hit_id})
+    await client.send_json({"id": 7, "type": "einkaufsliste_own/recalls/dismiss", "recall_id": hit_id})
     res = await client.receive_json()
     assert res["success"], res
     assert m.recalls_info()["hits"] == []
-    await client.send_json({"id": 8, "type": "einkaufsliste/purchases/remove", "purchase_id": "gibtsnicht"})
+    await client.send_json({"id": 8, "type": "einkaufsliste_own/purchases/remove", "purchase_id": "gibtsnicht"})
     res = await client.receive_json()
     assert not res["success"] and res["error"]["code"] == "invalid"  # Schema passt, nur der Eintrag fehlt
 
@@ -162,10 +162,10 @@ def test_no_command_uses_reserved_id_field():
     """🛡️ Kein Befehl darf ein eigenes Feld „id“ haben – das überschreibt HA mit der Nachrichtennummer."""
     import re
     from pathlib import Path
-    base = Path(__file__).resolve().parents[1] / "custom_components" / "einkaufsliste"
+    base = Path(__file__).resolve().parents[1] / "custom_components" / "einkaufsliste_own"
     ws = (base / "websocket.py").read_text(encoding="utf-8")
     assert not re.search(r'vol\.(Required|Optional)\("id"\)', ws)
-    card = (base / "www" / "einkaufsliste-card.js").read_text(encoding="utf-8")
+    card = (base / "www" / "einkaufsliste-own-card.js").read_text(encoding="utf-8")
     assert not re.search(r'(callWS|_ws)\(\{[^}]*[ ,{]id:', card)
 
 
@@ -181,7 +181,7 @@ def test_brand_check_from_note():
 
 async def test_recall_hit_carries_brand(hass: HomeAssistant, m) -> None:
     events = []
-    hass.bus.async_listen("einkaufsliste_rueckruf", lambda e: events.append(e.data))
+    hass.bus.async_listen("einkaufsliste_own_rueckruf", lambda e: events.append(e.data))
     kaffee = m.add_item("Kaffee", note="Bialetti")
     m.set_checked(kaffee["id"], True)
     m.set_recalls(True)

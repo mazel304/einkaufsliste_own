@@ -1,12 +1,12 @@
-"""Tests für die Aktion einkaufsliste.create_recipe (#59): neues Rezept per Automation / Sprachassistent."""
+"""Tests für die Aktion einkaufsliste_own.create_recipe (#59): neues Rezept per Automation / Sprachassistent."""
 
 import pytest
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.einkaufsliste.const import DOMAIN
-from custom_components.einkaufsliste.manager import recipe_photo_key
+from custom_components.einkaufsliste_own.const import DOMAIN
+from custom_components.einkaufsliste_own.manager import recipe_photo_key
 
 from .test_einkaufsliste import JPEG, mgr, setup  # noqa: F401 – Fixture
 
@@ -53,7 +53,7 @@ async def test_create_recipe_by_hand(hass: HomeAssistant, setup) -> None:  # noq
 
 
 async def test_create_recipe_from_link(hass: HomeAssistant, setup, aioclient_mock, monkeypatch) -> None:  # noqa: F811
-    from custom_components.einkaufsliste import recipe_import
+    from custom_components.einkaufsliste_own import recipe_import
     monkeypatch.setattr(recipe_import, "_resolve", lambda host, port: ["93.184.216.34"])  # echte Internet-IP
     m = mgr(hass)
     page = """<script type="application/ld+json">{"@type":"Recipe","name":"Pizza","image":"https://img.example.com/pizza.jpg",

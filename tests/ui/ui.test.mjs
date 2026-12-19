@@ -53,7 +53,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const old=c._ws; const cal
   c._data.timers=[{id:"tz",label:"Eier",end:new Date(Date.now()+240000).toISOString()}]; c._timerWinTick?.();
   const chips=c.shadowRoot.querySelectorAll(".tmw .list > span").length; c._pageBack(); await new Promise(r=>setTimeout(r,100));
   const res={chips, calls, open:!!c.shadowRoot.querySelector(".tmw")}; c._data.timers=[]; c._ws=old; return res; })()`);
-check("Timer-Seite: Zurück löscht keinen laufenden Timer", r.chips === 1 && !r.calls.includes("einkaufsliste/timer/cancel") && !r.open, JSON.stringify(r));
+check("Timer-Seite: Zurück löscht keinen laufenden Timer", r.chips === 1 && !r.calls.includes("einkaufsliste_own/timer/cancel") && !r.open, JSON.stringify(r));
 await back();
 
 // 3) Foto-Seite: Galerie-Symbol
@@ -113,7 +113,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const calls=[]; c._ws=asyn
   const chip=c._timerChip({id:"t1",label:"Nudeln",recipe_id:null,step:2,done:true,end:new Date(Date.now()-5000).toISOString()});
   document.body.append(chip); const plus=[...chip.querySelectorAll("button")].find(b=>/\\+1/.test(b.textContent)); const has=!!plus; plus?.click(); await new Promise(r=>setTimeout(r,100)); chip.remove(); return {has, types:calls.map(m=>m.type), start:calls.find(m=>m.type.endsWith("timer/start")), laufend: !![...c._timerChip({id:"t2",label:"x",end:new Date(Date.now()+60000).toISOString()}).querySelectorAll("button")].find(b=>/\\+1/.test(b.textContent))}; })()`);
 check("Abgelaufener Timer hat „+1 Min“", r.has === true, JSON.stringify(r));
-check("+1 Min: alter Timer weg, neuer mit 60 s und gleichem Namen", JSON.stringify(r.types) === JSON.stringify(["einkaufsliste/timer/cancel", "einkaufsliste/timer/start"]) && r.start?.seconds === 60 && r.start?.label === "Nudeln" && r.start?.step === 2, JSON.stringify(r));
+check("+1 Min: alter Timer weg, neuer mit 60 s und gleichem Namen", JSON.stringify(r.types) === JSON.stringify(["einkaufsliste_own/timer/cancel", "einkaufsliste_own/timer/start"]) && r.start?.seconds === 60 && r.start?.label === "Nudeln" && r.start?.step === 2, JSON.stringify(r));
 check("Laufender Timer hat kein „+1 Min“", r.laufend === false, JSON.stringify(r));
 
 // 8) ⚠️ Rückruf-Warnung in ⚙️ → Extras: Treffer mit Link, ✔ klickt weg
@@ -124,7 +124,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const calls=[]; c._ws=asyn
   await new Promise(r=>setTimeout(r,100));
   return { href:a?.getAttribute("href"), rel:a?.getAttribute("rel"), prod:host.querySelector(".recallhit b")?.textContent, check:!!host.querySelector('[data-act="recalls-check"]'), calls }; })()`);
 check("Rückruf-Warnung: Treffer mit sicherem Link", r.href === "https://www.lebensmittelwarnung.de/x.html" && /noopener/.test(r.rel) && r.prod === "Kaffee" && r.check, JSON.stringify(r));
-check("Rückruf-Warnung: ✔ schickt „dismiss“", r.calls.some((m) => m.type === "einkaufsliste/recalls/dismiss" && m.recall_id === "w1"), JSON.stringify(r.calls));
+check("Rückruf-Warnung: ✔ schickt „dismiss“", r.calls.some((m) => m.type === "einkaufsliste_own/recalls/dismiss" && m.recall_id === "w1"), JSON.stringify(r.calls));
 
 // ⏰ Timer-Meldung (2.76.30-beta.6): Geräte als Zeilen mit Schalter (speichert sofort), „nur Starter“ blendet die Liste aus
 r = await p.evaluate(`(async () => { const c=${card}; const keepWs=c._ws, keepSvc=c._hass.services, keepAdm=c._hass.user?.is_admin, keepSt=c._hass.states; const sent=[];
@@ -147,7 +147,7 @@ check("⏰ Timer-Meldung: Geräte-Zeilen (Handy zuerst, schöner Name, Symbol, S
   && r.rows.find((x) => x.v === "tv_wohnzimmer")?.icon === "mdi:television" && r.rows.find((x) => x.v === "tv_wohnzimmer")?.name === "Tv Wohnzimmer"
   && !r.rows.some((x) => x.v === "persistent_notification") && r.info && !r.old, JSON.stringify(r.rows));
 check("⏰ Timer-Meldung: Schalter speichert sofort, „nur Starter“ blendet Liste aus, Ausschalten = alles aus",
-  r.sent[0]?.type === "einkaufsliste/timer_notify/set" && r.sent[0].services.join() === "mobile_app_marcos_handy,alexa_kueche" && r.sent[0].starter === false
+  r.sent[0]?.type === "einkaufsliste_own/timer_notify/set" && r.sent[0].services.join() === "mobile_app_marcos_handy,alexa_kueche" && r.sent[0].starter === false
   && r.sent[1]?.starter === true && r.hidden && r.off && r.sent[2]?.services.length === 0 && r.sent[2]?.starter === false, JSON.stringify({ sent: r.sent, hidden: r.hidden }));
 // 🌍 Angebote im Nachbarland (#43): Statuszeile zeigt „Auch im Nachbarland“
 r = await p.evaluate(`(() => { const c=${card}; const was=c._data.settings.offers; c._data.settings.offers={enabled:true, ok:true, zip:"6900", stores:[], hours:6, last:new Date().toISOString(), count:3, foreign:["Kaufland (DE 88131)"]};
@@ -189,7 +189,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const calls=[]; c._ws=asyn
   const wheel=!!c.shadowRoot.querySelector(".qtywheel");
   navigator.vibrate=nv; brot.quantity=null; c._qtyEdit=null; c._renderList(); return { arrows, hasBtns, mid, right, low, left, tapNoCall, vib, wheel }; })()`);
 check("Mengen-Zeile: ‹ › Pfeile und − ＋ Knöpfe im Wisch-Feld", r.arrows === "‹›" && r.hasBtns === 2, JSON.stringify(r));
-check("Mengen-Zeile: nach rechts wischen = mehr, Loslassen speichert", /^4/.test(r.mid || "") && r.right?.length === 1 && r.right[0].type === "einkaufsliste/item/update" && /^4/.test(r.right[0].quantity), JSON.stringify(r));
+check("Mengen-Zeile: nach rechts wischen = mehr, Loslassen speichert", /^4/.test(r.mid || "") && r.right?.length === 1 && r.right[0].type === "einkaufsliste_own/item/update" && /^4/.test(r.right[0].quantity), JSON.stringify(r));
 check("Mengen-Zeile: nach links wischen = weniger (nie unter 1 Schritt), auch bei Abbruch gespeichert", /^1/.test(r.low || "") && r.left?.length === 1 && /^1/.test(r.left[0].quantity), JSON.stringify(r));
 check("Mengen-Zeile: vibriert bei jedem Schritt", r.vib.length >= 3, JSON.stringify(r.vib));
 check("Mengen-Zeile: nur tippen ändert nichts, kein Zahlenrad mehr", r.tapNoCall && !r.wheel, JSON.stringify(r));
@@ -260,7 +260,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const calls=[]; c._ws=asyn
   document.querySelectorAll("[data-elcook]").forEach(o=>o._elClose?.()); document.querySelectorAll("[data-elov]").forEach(e=>e.remove());
   return { hasFertig: !!fertig, left, shown, q, calls }; })()`);
 check("📝 „Fertig“ fragt „Notiz fürs nächste Mal?“", r.hasFertig && /Notiz fürs nächste Mal/.test(r.q), JSON.stringify(r));
-check("📝 Notiz wird gespeichert", r.calls.some((m) => m.type === "einkaufsliste/recipe/update" && m.recipe_id === "ra" && m.cook_note === "mehr Wasser"), JSON.stringify(r.calls));
+check("📝 Notiz wird gespeichert", r.calls.some((m) => m.type === "einkaufsliste_own/recipe/update" && m.recipe_id === "ra" && m.cook_note === "mehr Wasser"), JSON.stringify(r.calls));
 check("📝 Das andere Rezept bleibt offen und kommt nach vorn", r.left === 1 && r.shown === 1, JSON.stringify(r));
 
 // 12b) 👥 Personen-Auswahl: kein Geräte-Kasten von Schritt 1; 💡 Tipp nur, solange beide Rezepte noch bei der Personen-Auswahl sind
@@ -294,7 +294,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const calls=[]; c._ws=asyn
   const none=(() => { c._data.recipes[0].cook_note=null; const h=document.createElement("div"); h.innerHTML=c._recWaitHtml(); return /wartet nichts/.test(h.textContent); })();
   return { rows, sub, conf, calls, none }; })()`);
 check("📝 „Wartet auf OK“ zeigt die Notiz mit Rezeptname", r.rows.length === 1 && /Gulasch/.test(r.rows[0]) && /weniger Salz/.test(r.rows[0]) && r.sub, JSON.stringify(r));
-check("📝 🗑️ fragt nach und löscht die Notiz am Rezept", r.conf && r.calls.some((m) => m.type === "einkaufsliste/recipe/update" && m.recipe_id === "rn" && m.cook_note === ""), JSON.stringify(r));
+check("📝 🗑️ fragt nach und löscht die Notiz am Rezept", r.conf && r.calls.some((m) => m.type === "einkaufsliste_own/recipe/update" && m.recipe_id === "rn" && m.cook_note === ""), JSON.stringify(r));
 check("📝 ohne Notizen und Vorschläge: „wartet nichts“", r.none, JSON.stringify(r));
 
 // 14) 🛒 Laden-Modus nach dem Neuladen mitten im Einkauf: springt zum ersten offenen Artikel (nur einmal)
@@ -312,7 +312,7 @@ r = await p.evaluate(`(async () => { const c=${card}; c._view="list"; c._renderA
   const cat=c._data.categories[0].id;
   const mk=(o)=>({key:o.name.toLowerCase(), note:null, own_note:"", aliases:[], barcodes:[], photos:0, store_id:null, category_id:null, ...o});
   let prods=[mk({name:"Milch"})];
-  c._ws=async(m)=>{ if(m.type==="einkaufsliste/products") return prods.map(x=>({...x})); if(m.type==="einkaufsliste/product/add"){ const n=mk({name:m.name}); prods.push(n); return n; } return {}; };
+  c._ws=async(m)=>{ if(m.type==="einkaufsliste_own/products") return prods.map(x=>({...x})); if(m.type==="einkaufsliste_own/product/add"){ const n=mk({name:m.name}); prods.push(n); return n; } return {}; };
   const host=document.createElement("div"); host.id="__prodhost"; host.innerHTML='<div class="srow"><input id="prodSearch"><button class="iconbtn serase" data-act="search-erase" data-for="prodSearch" hidden></button></div><div id="prodList"></div>';
   c.shadowRoot.querySelector("ha-card").append(host);
   c._prodFilter=""; c._prodSel=""; c._prodTab="all"; await c._loadProducts(); c._prodEdit="milch"; c._renderProducts();
@@ -386,7 +386,7 @@ r = await p.evaluate(`(async () => { const c=${card}; c._view="settings"; c._set
   grab(); col.value="#123456"; col.dispatchEvent(new Event("input",{bubbles:true,composed:true})); const manual=type("Aldi Süd");
   form.requestSubmit(); await new Promise(r=>setTimeout(r,30));
   c._ws=ws; c._setSec=null; c._view="list"; c._renderAll();
-  return { lidl, rewe, other, manual, sent:sent.filter(m=>m.type==="einkaufsliste/group/add").map(m=>m.name+"|"+m.color) }; })()`);
+  return { lidl, rewe, other, manual, sent:sent.filter(m=>m.type==="einkaufsliste_own/group/add").map(m=>m.name+"|"+m.color) }; })()`);
 check("Ketten-Farbe: Lidl blau, Rewe rot, unbekannt grau", r.lidl === "#0050aa" && r.rewe === "#cc071e" && r.other === "#607d8b", JSON.stringify(r));
 check("Ketten-Farbe: wird mitgespeichert, selbst gewählte Farbe bleibt", r.manual === "#123456" && JSON.stringify(r.sent) === JSON.stringify(["Edeka|#ffd400", "Aldi Süd|#123456"]), JSON.stringify(r));
 
@@ -396,12 +396,12 @@ r = await p.evaluate(`(async () => { const c=${card}; c._view="list"; c._page=nu
   const sent=[]; const ws=c._ws; c._ws=async(m)=>{ sent.push(m); return {}; };
   const edit=async(name)=>{ c._editing=iid; c._renderAll(); c._renderList(); await new Promise(r=>setTimeout(r,30)); c.shadowRoot.getElementById("edName").value=name; const pr=c._saveEdit(); await new Promise(r=>setTimeout(r,60)); return { pr }; };
   await (await edit("Naturjoghurt")).pr;
-  const alone=sent.find(m=>m.type==="einkaufsliste/item/update"); sent.length=0;
+  const alone=sent.find(m=>m.type==="einkaufsliste_own/item/update"); sent.length=0;
   d.recipes=[{id:"r1",name:"Müsli",items:[{name:nm}]}];
   const { pr }=await edit("Skyr"); const pageTxt=c.shadowRoot.querySelector(".pagehost")?.textContent || document.body.textContent;
   const asked=/Wo umbenennen/.test(pageTxt);
   const btn=[...c.shadowRoot.querySelectorAll(".pagehost button"), ...document.querySelectorAll("[data-elov] button")].find(b=>/Nur hier/.test(b.textContent)); btn?.click(); await pr; await new Promise(r=>setTimeout(r,30));
-  const here=sent.find(m=>m.type==="einkaufsliste/item/update");
+  const here=sent.find(m=>m.type==="einkaufsliste_own/item/update");
   c._ws=ws; d.recipes=keepR; d.favorites=keepF; c._editing=null; c._renderAll();
   return { alone:alone && {name:alone.name, ev:alone.everywhere}, asked, here:here && {name:here.name, ev:here.everywhere ?? false} }; })()`);
 check("Umbenennen: nur auf der Liste = Katalog zieht ohne Frage mit", r.alone?.name === "Naturjoghurt" && r.alone.ev === true, JSON.stringify(r));
@@ -447,7 +447,7 @@ r = await p.evaluate(`(async () => { const c=${card}; c._view="list"; c._page=nu
   const html=c._myViewHtml ? "" : ""; d.settings.view_prefs=keep; c._renderAll(); const off=!card.classList.contains("calm");
   return { on, anim, filt, cardFilter, off }; })()`);
 check("Ruhiger Modus: Karte bekommt „calm“, Farben gedämpft, keine Übergänge, kein Filter auf der ganzen Karte", r.on && r.off && /saturate/.test(r.filt) && /^0s/.test(r.anim) && r.cardFilter === "none", JSON.stringify(r));
-r = await p.evaluate(`(() => { const s=document.querySelector("script[src*='einkaufsliste-card']")?.src; return [...document.querySelectorAll("*")].length>0; })()`);
+r = await p.evaluate(`(() => { const s=document.querySelector("script[src*='einkaufsliste-own-card']")?.src; return [...document.querySelectorAll("*")].length>0; })()`);
 
 // 23) ⌨️ Fenster per Tastatur: Öffnungszeiten mit „i“ am Reiter, Tab bleibt drin, Enter klappt ℹ️ auf, Escape schließt; Rückfrage mit Escape = Abbrechen (Idee 980)
 r = await p.evaluate(`(async () => { const c=${card}; c._view="list"; c._page=null; const st=c._data.stores[1]; const keep={...st}; Object.assign(st,{address:"Markt 1", hours:[[["08:00","20:00"]],null,null,null,null,null,null]}); c._tab="all"; c._renderAll(); await new Promise(r=>setTimeout(r,30));
@@ -541,7 +541,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const q=(x)=>c.shadowRoot.
   c._ws=ws; c._hoursOpenFor=null; c._storeSel=null; c._setSec=null; c._view="list"; await feed(orig); c._renderAll();
   return { auto, none, ch, de, opts, msg: sent[0] }; })()`);
 check("Feiertage pro Geschäft: Automatisch zu, Keine offen, nur Schweiz offen, nur DE zu", r.auto === true && r.none === false && r.ch === false && r.de === true, JSON.stringify(r));
-check("Feiertage pro Geschäft: Auswahl mit Automatisch, Kalendern, Keine – schickt holiday_cal", JSON.stringify(r.opts) === '["","calendar.ch","calendar.de","none"]' && r.msg?.holiday_cal === "none" && r.msg?.type === "einkaufsliste/group/update", JSON.stringify(r));
+check("Feiertage pro Geschäft: Auswahl mit Automatisch, Kalendern, Keine – schickt holiday_cal", JSON.stringify(r.opts) === '["","calendar.ch","calendar.de","none"]' && r.msg?.holiday_cal === "none" && r.msg?.type === "einkaufsliste_own/group/update", JSON.stringify(r));
 
 // 27) 📂 Kategorien in der Liste: Standard offen, antippen klappt zu (Zahl bleibt), nochmal auf
 r = await p.evaluate(`(async () => { const c=${card}; c._view="list"; c._page=null; c._tab="all"; c._closedCats=null; c._renderAll(); await new Promise(r=>setTimeout(r,30));
@@ -563,10 +563,10 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const hasName=raw.includes("(Br\\366tchen \\(S\\374\\337\\))"), noEmoji=![...raw].some((ch)=>ch.charCodeAt(0)>255);
   const xref=+raw.match(/startxref\n(\d+)/)[1]; const xrefOk=raw.slice(xref, xref+4)==="xref";
   // 📱 HA-App: PDF geht per Websocket an Home Assistant, dann wird der Link geöffnet
-  const sent=[]; const ws=c._ws; c._ws=async(m)=>{ sent.push(m); return { url:"/api/einkaufsliste/pdf/tok/x.pdf" }; };
+  const sent=[]; const ws=c._ws; c._ws=async(m)=>{ sent.push(m); return { url:"/api/einkaufsliste_own/pdf/tok/x.pdf" }; };
   const ia=c._inHaApp; c._inHaApp=()=>true; const wo=window.open; let opened=null; window.open=(u)=>{ opened=u; return null; };
   await c._pdfShare("all"); c._inHaApp=ia; window.open=wo; c._ws=ws;
-  const appOk=sent[0]?.type==="einkaufsliste/pdf/store" && atob(sent[0].data).startsWith("%PDF-") && /\/api\/einkaufsliste\/pdf\/tok\/x\.pdf$/.test(opened||"");
+  const appOk=sent[0]?.type==="einkaufsliste_own/pdf/store" && atob(sent[0].data).startsWith("%PDF-") && /\/api\/einkaufsliste_own\/pdf\/tok\/x\.pdf$/.test(opened||"");
   // 🍏 iPhone: im Drucken-Fenster nur der PDF-Knopf
   Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"});
   c._printPage(); await new Promise(r=>setTimeout(r,60)); const host=c.shadowRoot;
@@ -614,7 +614,7 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   c._data.settings.view_prefs={...vp, _all:keepVp}; if (keepVp===undefined) delete c._data.settings.view_prefs._all; c._viewKey=null;
   c._moving=null; c._ws=ws; Object.assign(it, keep); if (!keep.gone_at) delete it.gone_at; c._renderAll();
   return { label, msg, open, done, off }; });
-check("War nicht da: Knopf im ⇄-Fenster schickt item/gone", r.label === "War nicht da" && r.msg?.type === "einkaufsliste/item/gone", JSON.stringify(r));
+check("War nicht da: Knopf im ⇄-Fenster schickt item/gone", r.label === "War nicht da" && r.msg?.type === "einkaufsliste_own/item/gone", JSON.stringify(r));
 check("War nicht da: Artikel grau mit „❌ war nicht da (Tag)“, kein „war aus“", r.open.cls && /❌ war nicht da \(/.test(r.open.txt || "") && !r.open.out, JSON.stringify(r));
 check("War nicht da: unter „Erledigt“ mit normalem ✔ und „❌ war nicht da“, kein „automatisch“", r.done.icon === "mdi:check-circle" && /❌ war nicht da/.test(r.done.txt || "") && !r.done.auto, JSON.stringify(r));
 check("War nicht da: in der Listenansicht abschaltbar", r.off, JSON.stringify(r));
@@ -667,18 +667,18 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const it=c._data.items.find((i)=>!i.checked); const keep={ checked:it.checked, checked_at:it.checked_at, checked_by:it.checked_by };
   it.checked=true; it.checked_at=new Date(Date.now()-864e5).toISOString(); c._tab="all"; c._view="list";
   const vp=c._data.settings.view_prefs||{}; const keepAll=vp._all; const setAll=(x)=>{ c._data.settings.view_prefs={ ...vp, _all:{ ...(keepAll||{}), ...x } }; c._viewKey=null; };
-  try { localStorage.removeItem("einkaufsliste_done_open"); } catch (_) {}
+  try { localStorage.removeItem("einkaufsliste_own_done_open"); } catch (_) {}
   const head=()=>q(".donebox:not(.justbox) .donehead");
   c._doneOpen=null; c._renderAll(); await new Promise(r=>setTimeout(r,40)); const std={ there:!!head(), open:head()?.getAttribute("aria-expanded") };
   setAll({ done_open:false }); c._doneOpen=null; c._renderList(); await new Promise(r=>setTimeout(r,30)); const folded=head()?.getAttribute("aria-expanded");
-  head()?.click(); await new Promise(r=>setTimeout(r,30)); let saved=null; try { saved=localStorage.getItem("einkaufsliste_done_open"); } catch (_) {}
+  head()?.click(); await new Promise(r=>setTimeout(r,30)); let saved=null; try { saved=localStorage.getItem("einkaufsliste_own_done_open"); } catch (_) {}
   c._doneOpen=null; c._renderList(); await new Promise(r=>setTimeout(r,30)); const remembered=head()?.getAttribute("aria-expanded"); // wie nach dem Neuladen
   setAll({ done:false }); c._renderList(); await new Promise(r=>setTimeout(r,30)); const hidden=!head();
   // Einstellungs-Seite: eigener Aufklapper „Erledigt“ mit zwei Häkchen
   const tmp=document.createElement("div"); tmp.innerHTML=c._viewHtml(); const keys=[...tmp.querySelectorAll('[data-act="view-toggle"]')].map((b)=>b.dataset.key);
   const page={ done:keys.includes("done"), open:keys.includes("done_open"), title:/Erledigt/.test(tmp.textContent||"") };
   c._data.settings.view_prefs={ ...vp }; if (keepAll===undefined) delete c._data.settings.view_prefs._all; c._viewKey=null;
-  try { localStorage.removeItem("einkaufsliste_done_open"); } catch (_) {}
+  try { localStorage.removeItem("einkaufsliste_own_done_open"); } catch (_) {}
   Object.assign(it, keep); c._doneOpen=null; c._renderAll();
   return { std, folded, saved, remembered, hidden, page }; });
 check("Erledigt: Standard sichtbar und offen", r.std.there && r.std.open === "true", JSON.stringify(r));
@@ -705,7 +705,7 @@ check("Geschäfte-Einstellungen: fünf Ordner, Feld-Überschriften, Ort gefunden
 
 // 36) 🌐 OpenStreetMap-Suche (Issue #30): „Suche läuft“ bleibt als Seite stehen, Treffer auf derselben Seite, Antippen übernimmt
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const st=d.stores[1]; const keep={...st}; const ws=c._ws; const calls=[]; let release;
-  c._ws=async(m)=>{ calls.push(m); if (m.type==="einkaufsliste/hours/search") { await new Promise(r=>{release=r;}); return { results:[{name:"Coop",place:"Lugano",address:"Via Nassa 22, 6900 Lugano",distance_km:0,raw:"Mo-Sa 08:00-18:30; Su,PH off",hours:[[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],null]}] }; } return {}; };
+  c._ws=async(m)=>{ calls.push(m); if (m.type==="einkaufsliste_own/hours/search") { await new Promise(r=>{release=r;}); return { results:[{name:"Coop",place:"Lugano",address:"Via Nassa 22, 6900 Lugano",distance_km:0,raw:"Mo-Sa 08:00-18:30; Su,PH off",hours:[[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],[["08:00","18:30"]],null]}] }; } return {}; };
   st.branches=[]; c._view="settings"; c._setSec="stores"; c._lastSetSec="stores"; c._storeSel=st.id; c._accOpen={...(c._accOpen||{}), store:"hours"}; c._renderAll(); await new Promise(r=>setTimeout(r,60));
   c.shadowRoot.querySelector('[data-act="hours-toggle"]')?.click(); await new Promise(r=>setTimeout(r,120));
   c.shadowRoot.querySelector('[data-act="hours-osm"]')?.click(); await new Promise(r=>setTimeout(r,120));
@@ -713,9 +713,9 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   [...c.shadowRoot.querySelectorAll(".pagehost button")].find(b=>/OK/.test(b.textContent))?.click(); await new Promise(r=>setTimeout(r,150));
   const txt=()=>c.shadowRoot.querySelector(".pagehost")?.textContent||"";
   const waiting=/Suche läuft/.test(txt()) && !!c._page; release(); await new Promise(r=>setTimeout(r,150));
-  const found=/Coop/.test(txt()) && /Gefunden bei OpenStreetMap/.test(txt()); const sent=calls.find(x=>x.type==="einkaufsliste/hours/search");
+  const found=/Coop/.test(txt()) && /Gefunden bei OpenStreetMap/.test(txt()); const sent=calls.find(x=>x.type==="einkaufsliste_own/hours/search");
   [...c.shadowRoot.querySelectorAll('.pagehost button[data-mode="store"]')][0]?.click(); await new Promise(r=>setTimeout(r,250));
-  const upd=calls.find(x=>x.type==="einkaufsliste/group/update"); const closed=!c._page;
+  const upd=calls.find(x=>x.type==="einkaufsliste_own/group/update"); const closed=!c._page;
   c._ws=ws; Object.assign(st,keep); c._storeSel=null; c._view="list"; c._renderAll();
   return { waiting, found, sent, upd: !!(upd && upd.hours && upd.address), closed }; });
 check("OSM-Suche: „Suche läuft“ bleibt als Seite stehen, bis die Antwort da ist", r.waiting && r.sent?.store_id && r.sent?.name === "N6698847448", JSON.stringify(r));
@@ -726,19 +726,19 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   document.querySelectorAll("[data-elcook]").forEach(o=>o._elClose?.()); calls.length=0;
   const r={id:"rk",name:"Lasagne",items:[{name:"Hack",quantity:"500 g"}],steps:"Zwiebeln würfeln.\nHack anbraten 10 Minuten.",heat:[],servings:4,servings_unit:"persons"};
   c._data.recipes=[r]; c._cookMode(r, 0, false); await new Promise(r=>setTimeout(r,150));
-  const ov=document.querySelector("[data-elcook]"); const sets=()=>calls.filter(m=>m.type==="einkaufsliste/cook/set");
+  const ov=document.querySelector("[data-elcook]"); const sets=()=>calls.filter(m=>m.type==="einkaufsliste_own/cook/set");
   const first=sets()[0]; [...ov.querySelectorAll("button")].find(b=>/Weiter/.test(b.textContent))?.click(); await new Promise(r=>setTimeout(r,80));
   const second=sets()[1]; const n=sets().length; c._cookShow(c._cookSess[0]); await new Promise(r=>setTimeout(r,50));
   ov._elClose(); await new Promise(r=>setTimeout(r,50));
-  const clear=calls.find(m=>m.type==="einkaufsliste/cook/clear"); c._hass.callWS=old;
-  const k=document.createElement("einkaufsliste-kochmodus"); k.id="km"; document.querySelector(".wrap").after(k);
-  k.setConfig({}); k.hass={...c._hass, states:{"sensor.einkaufsliste_kochmodus":{state:"Lasagne",attributes:{aktiv:true,rezept:"Lasagne",schritt:2,schritte:2,text:"Hack anbraten 10 Minuten.",naechster:"",personen:4,einheit:"Personen",zutaten:["500 g Hack"],geraete:["🔥 Backofen 180 °C"],notiz:"weniger Salz",von:"Marco"}}}};
+  const clear=calls.find(m=>m.type==="einkaufsliste_own/cook/clear"); c._hass.callWS=old;
+  const k=document.createElement("einkaufsliste-own-kochmodus"); k.id="km"; document.querySelector(".wrap").after(k);
+  k.setConfig({}); k.hass={...c._hass, states:{"sensor.einkaufsliste_eigene_version_kochmodus":{state:"Lasagne",attributes:{aktiv:true,rezept:"Lasagne",schritt:2,schritte:2,text:"Hack anbraten 10 Minuten.",naechster:"",personen:4,einheit:"Personen",zutaten:["500 g Hack"],geraete:["🔥 Backofen 180 °C"],notiz:"weniger Salz",von:"Marco"}}}};
   const t=k.shadowRoot.textContent;
-  const pics=[]; k.hass={...c._hass, callWS:async(m)=>{ pics.push(m); return { data:"data:image/gif;base64,R0lGODlhAQABAAAAACw=" }; }, states:{"sensor.einkaufsliste_kochmodus":{state:"Lasagne",attributes:{aktiv:true,rezept:"Lasagne",schritt:1,schritte:2,text:"Zwiebeln würfeln.",foto_schluessel:"rezept#rk#s0"}}}};
+  const pics=[]; k.hass={...c._hass, callWS:async(m)=>{ pics.push(m); return { data:"data:image/gif;base64,R0lGODlhAQABAAAAACw=" }; }, states:{"sensor.einkaufsliste_eigene_version_kochmodus":{state:"Lasagne",attributes:{aktiv:true,rezept:"Lasagne",schritt:1,schritte:2,text:"Zwiebeln würfeln.",foto_schluessel:"rezept#rk#s0"}}}};
   await new Promise(r=>setTimeout(r,80)); const img=!!k.shadowRoot.querySelector(".left .sc .pic img");
-  k.hass={...c._hass, states:{"sensor.einkaufsliste_kochmodus":{state:"aus",attributes:{aktiv:false}}}}; const idle=k.shadowRoot.textContent; k.remove();
+  k.hass={...c._hass, states:{"sensor.einkaufsliste_eigene_version_kochmodus":{state:"aus",attributes:{aktiv:false}}}}; const idle=k.shadowRoot.textContent; k.remove();
   return { first, second, n, clear, t, idle, img, pic: pics[0] }; });
-check("Kochmodus-Anzeige: Schritt-Foto wird geholt und scrollt im Text-Bereich mit", r.img && r.pic?.type === "einkaufsliste/photo/get" && r.pic.name === "rezept#rk#s0", JSON.stringify({img:r.img, pic:r.pic}));
+check("Kochmodus-Anzeige: Schritt-Foto wird geholt und scrollt im Text-Bereich mit", r.img && r.pic?.type === "einkaufsliste_own/photo/get" && r.pic.name === "rezept#rk#s0", JSON.stringify({img:r.img, pic:r.pic}));
 check("Kochmodus meldet Rezept, Schritt und nur die Zutaten des Schritts an HA", r.first?.name === "Lasagne" && r.first.step === 1 && r.first.total === 3 && r.first.items.length === 0 && r.first.sid && r.second?.step === 2 && r.second.text.startsWith("Hack") && r.second.items[0] === "500 g Hack", JSON.stringify(r));
 check("Kochmodus meldet nur bei Änderung, Schließen schaltet die Anzeige aus", r.n === 2 && r.clear?.sid === r.first?.sid, JSON.stringify(r));
 check("Kochmodus-Anzeige zeigt Schritt, Zutaten, Backofen und Notiz; ohne Kochen den Hinweis", /Schritt 2 \/ 2/.test(r.t) && /Hack anbraten/.test(r.t) && /500 g Hack/.test(r.t) && /Backofen/.test(r.t) && /weniger Salz/.test(r.t) && /nichts gekocht/.test(r.idle), r.t + " | " + r.idle);
@@ -751,7 +751,7 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   c._openRecipe(a); await new Promise(r=>setTimeout(r,80)); const inp=c.$("rMinutes"); const val=inp?.value;
   if (inp) { inp.value="50"; inp.dispatchEvent(new Event("input",{bubbles:true})); }
   try { await c._saveRecipe(); } catch (err) {} await new Promise(r=>setTimeout(r,80));
-  const sent=calls.find(m=>m.type==="einkaufsliste/recipe/update"); c._hass.callWS=old; c._ws=oldWs;
+  const sent=calls.find(m=>m.type==="einkaufsliste_own/recipe/update"); c._hass.callWS=old; c._ws=oldWs;
   return { tagA, tagE, val, sent: sent?.minutes }; });
 check("⏱️ Dauer steht neben der Personenzahl (eingetragen)", /4 Personen · ⏱️ 1 Std 15 Min/.test(r.tagA), JSON.stringify(r));
 check("⏱️ ohne Eintrag geschätzt mit „≈“", /2 Personen · ⏱️ ≈ 30 Min/.test(r.tagE), JSON.stringify(r));
@@ -770,7 +770,7 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const chips=[...c.shadowRoot.querySelectorAll(".sting .stchip.on")].map(b=>b.textContent.replace("✓","").trim());
   [...c.shadowRoot.querySelectorAll(".sting .stchip")].find(b=>/Tomaten/.test(b.textContent))?.click(); await new Promise(r=>setTimeout(r,50));
   try { await c._saveRecipe(); } catch (err) {} await new Promise(r=>setTimeout(r,80));
-  const sent=calls.find(m=>m.type==="einkaufsliste/recipe/update")?.step_items;
+  const sent=calls.find(m=>m.type==="einkaufsliste_own/recipe/update")?.step_items;
   document.querySelectorAll("[data-elcook]").forEach(o=>o._elClose?.());
   c._cookMode(r, 1, false); await new Promise(r=>setTimeout(r,150));
   const ov=document.querySelector("[data-elcook]"); [...ov.querySelectorAll("[data-elintro] button")].find(b=>/Los geht/.test(b.textContent))?.click(); await new Promise(r=>setTimeout(r,120));
@@ -797,12 +797,12 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const ov=document.querySelector("[data-elcook]"); [...ov.querySelectorAll("[data-elintro] button")].find(b=>/Los geht/.test(b.textContent))?.click(); await new Promise(r=>setTimeout(r,120));
   ov.querySelector('[data-elingx="butterschmalz"]')?.click(); await new Promise(r=>setTimeout(r,60));
   const struck=/line-through/.test(ov.querySelector('[data-elingx="butterschmalz"]')?.getAttribute("style")||"");
-  const sets=calls.filter(m=>m.type==="einkaufsliste/cook/set"); const last=sets[sets.length-1];
+  const sets=calls.filter(m=>m.type==="einkaufsliste_own/cook/set"); const last=sets[sets.length-1];
   ov._elClose(); c._hass.callWS=old;
-  const k=document.createElement("einkaufsliste-kochmodus"); document.querySelector(".wrap").after(k); k.setConfig({});
-  k.hass={...c._hass, states:{"sensor.einkaufsliste_kochmodus":{state:"Schnitzel",attributes:{aktiv:true,rezept:"Schnitzel",schritt:3,schritte:4,text:"x",zutaten:["Butterschmalz","Salz"],erledigt:[0]}}}};
+  const k=document.createElement("einkaufsliste-own-kochmodus"); document.querySelector(".wrap").after(k); k.setConfig({});
+  k.hass={...c._hass, states:{"sensor.einkaufsliste_eigene_version_kochmodus":{state:"Schnitzel",attributes:{aktiv:true,rezept:"Schnitzel",schritt:3,schritte:4,text:"x",zutaten:["Butterschmalz","Salz"],erledigt:[0]}}}};
   const tvStruck=k.shadowRoot.querySelector(".ing s.dn")?.textContent||""; k.remove();
-  const hs=c._hass; c._hass={...hs, states:{...hs.states, "sensor.einkaufsliste_kochmodus":{state:"Schnitzel",attributes:{aktiv:true,rezept:"Schnitzel",rezept_id:"rw",schritt:3,schritte:4,von:"Jamila"}}}};
+  const hs=c._hass; c._hass={...hs, states:{...hs.states, "sensor.einkaufsliste_eigene_version_kochmodus":{state:"Schnitzel",attributes:{aktiv:true,rezept:"Schnitzel",rezept_id:"rw",schritt:3,schritte:4,von:"Jamila"}}}};
   c._view="recipes"; c._renderAll?.(); await new Promise(r=>setTimeout(r,80));
   const row=c.shadowRoot.querySelector('.recipe.cooking[data-id="rw"]'); const join=row?.querySelector(".cooknow")?.textContent||"";
   c._view="list"; c._syncRecipesBtn(); const dot=c.$("cookDot")?.hidden===false; c._hass=hs; c._syncRecipesBtn();
@@ -853,13 +853,13 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   d.settings.basics_on=true; d.settings.basics=["Pfeffer","Salz"]; c._ws=async(m)=>{ sent.push(m); return {}; };
   c._openRecipe(null); await new Promise(r=>setTimeout(r,80));
   c.$("inName").value="Pfeffer"; await c._addRecipeIngredient(); await new Promise(r=>setTimeout(r,30));
-  const a={...c._draft.items.find(i=>i.name==="Pfeffer")}; const aBasic=c._isBasic(a); const sentA=sent.filter(m=>m.type==="einkaufsliste/recipe/basics").length;
+  const a={...c._draft.items.find(i=>i.name==="Pfeffer")}; const aBasic=c._isBasic(a); const sentA=sent.filter(m=>m.type==="einkaufsliste_own/recipe/basics").length;
   const meta=c.$("rItems")?.textContent || "";
   c.$("inName").value="Zimt"; c._setBasic(true, true); await c._addRecipeIngredient(); await new Promise(r=>setTimeout(r,30));
   const zimt=[...d.settings.basics];
   c.$("inName").value="Pfeffer schwarz"; c._setBasic(false, true); await c._addRecipeIngredient(); await new Promise(r=>setTimeout(r,30));
   const after=[...d.settings.basics]; const pBasic=c._isBasic({name:"Pfeffer"});
-  const last=sent.filter(m=>m.type==="einkaufsliste/recipe/basics").pop();
+  const last=sent.filter(m=>m.type==="einkaufsliste_own/recipe/basics").pop();
   d.settings=keepSet; let n=0; while(c._page && n++<6) c._pageBack(); c._view="list"; c._renderAll();
   return { a, aBasic, sentA, label:/Grundvorrat/.test(meta) && !/\(Liste\)/.test(meta), zimt, after, pBasic, last }; });
 check("🧂 Neue Zutat „Pfeffer“ ohne Knopf: Grundvorrat aus der Liste, nichts geändert", r.aBasic && !r.a.basic && !r.a.no_basic && r.sentA === 0, JSON.stringify(r));
@@ -871,14 +871,14 @@ check("🧂 Knopf aus bei „Pfeffer schwarz“ = Pfeffer fliegt überall raus",
 r = await p.evaluate(() => { const c=document.querySelector('#c1'); const h=c._newsHtml(false); const box=document.createElement("div"); box.innerHTML=h;
   const nos=[...box.querySelectorAll("ul li > b")].map(b=>b.textContent).filter(t=>/^beta\.\d+$/.test(t)).map(t=>+t.split(".")[1]);
   return { nos }; });
-r.beta = /const EL_VERSION = "[^"]*-beta/.test(fs.readFileSync(path.join(root, "custom_components/einkaufsliste/www/einkaufsliste-card.js"), "utf8"));
+r.beta = /const EL_VERSION = "[^"]*-beta/.test(fs.readFileSync(path.join(root, "custom_components/einkaufsliste_own/www/einkaufsliste-own-card.js"), "utf8"));
 // Offizielle Version (ohne „-beta“): kein Beta-Kasten, dann nur prüfen, dass auch keine Beta-Nummern auftauchen
 if (r.beta) check("🧪 Beta-Kasten: neueste Beta oben", r.nos.length >= 1 && r.nos.every((n,i)=>i===0 || n<=r.nos[i-1]), JSON.stringify(r));
 else check("🧪 Offizielle Version: kein Beta-Kasten, keine Beta-Nummern", r.nos.length === 0, JSON.stringify(r));
 
 // 📷 beta.4: „Rezept vorschlagen“ liest ein Rezept-Foto wie der Editor
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const calls=[];
-  c._ws=async(m)=>{ calls.push(m.type); return m.type==="einkaufsliste/recipe/heat_guess" ? { heat:[{device:"Backofen",mode:"Umluft",temp:180,minutes:25}] } : {}; };
+  c._ws=async(m)=>{ calls.push(m.type); return m.type==="einkaufsliste_own/recipe/heat_guess" ? { heat:[{device:"Backofen",mode:"Umluft",temp:180,minutes:25}] } : {}; };
   c._ocrText=async()=>"Omas Apfelkuchen\nZutaten\n200 g Mehl\n3 Eier\nZubereitung\nBackofen auf 180 °C Umluft vorheizen.\nTeig rühren und 25 Minuten backen.";
   c._pickFile=async()=>{ const t=c._photoTarget; setTimeout(()=>t.ocr("data:image/png;base64,iVBORw0KGgo="),10); };
   c._proposeRecipe(); await new Promise(r=>setTimeout(r,120));
@@ -894,14 +894,14 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
 check("📷 Vorschlag: Rezept aus Fotos füllt Name, Zutaten, Schritte, Backofen und Foto", r.fertig && r.name==="Omas Apfelkuchen" && /200 g Mehl/.test(r.ing||"") && /vorheizen/.test(r.steps||"") && /Backofen Umluft 180 °C 25 Min/.test(r.heat||"") && /Foto ist dabei/.test(r.hint||""), JSON.stringify(r));
 
 // 41) 🧮 Nährwerte + 🔀 Reihenfolge beim Import: Entwurf behält die Reihenfolge, Editor zeigt/speichert Nährwerte, Liste zeigt sie, Foto-Text liefert sie
-r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const calls=[]; const oldWs=c._ws; c._ws=async(m)=>{ calls.push(m); return m.type==="einkaufsliste/recipe/add"?{id:"rnew"}:{}; };
+r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const calls=[]; const oldWs=c._ws; c._ws=async(m)=>{ calls.push(m); return m.type==="einkaufsliste_own/recipe/add"?{id:"rnew"}:{}; };
   c._openRecipeDraft({ name:"Lasagne Bolognese", items:[{name:"Lasagneplatte"},{name:"Hackfleisch",quantity:"600 g"},{name:"Butter"},{name:"Milch"}], servings:4, nutrition:{kcal:898,protein:44.8,fat:55.2,carbs:46.7} });
   await new Promise(r=>setTimeout(r,80));
   const order=c._draft.items.map(i=>i.name).join(","), serv=c.$("rServings")?.value;
   const nut=[...c.shadowRoot.querySelectorAll("[data-nut]")].map(i=>i.dataset.nut+"="+i.value).join(",");
   const kc=c.shadowRoot.querySelector('[data-nut="kcal"]'); if (kc) kc.value="900";
   try { await c._saveRecipe(); } catch (err) {} await new Promise(r=>setTimeout(r,80));
-  const sent=calls.find(m=>m.type==="einkaufsliste/recipe/add");
+  const sent=calls.find(m=>m.type==="einkaufsliste_own/recipe/add");
   c._data.recipes=[{id:"rn1",name:"Lasagne",items:[{name:"Hack"}],steps:"Backen",heat:[],nutrition:{kcal:898,protein:44.8,fat:55.2,carbs:46.7}}];
   c._view="recipes"; c._renderAll(); await new Promise(r=>setTimeout(r,80));
   const line=c.shadowRoot.querySelector('.recipe[data-id="rn1"] .rnut')?.textContent||"";
@@ -926,7 +926,7 @@ check("🧮 Foto-Text: Nährwert-Tabelle wird erkannt und nicht zu Zutaten", r.o
 // 42) 🧮 Nährwerte zugeklappt mit Kurzfassung, 🤖 KI schätzt, ✂️ Zuschneide-Rahmen passt zur Kartenbreite
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const calls=[]; const oldWs=c._ws; const oldAi={...(c._data.settings||{})};
   c._data.settings={...(c._data.settings||{}), ai_on:true, ai_agent:"conversation.test", privacy:false};
-  c._ws=async(m)=>{ calls.push(m); return m.type==="einkaufsliste/ai/nutrition"?{nutrition:{kcal:410,protein:18.4}}:{}; };
+  c._ws=async(m)=>{ calls.push(m); return m.type==="einkaufsliste_own/ai/nutrition"?{nutrition:{kcal:410,protein:18.4}}:{}; };
   c._openRecipeDraft({ name:"Pfannkuchen", items:[{name:"Mehl",quantity:"250 g"},{name:"Eier",quantity:"3"}], servings:4, nutrition:{kcal:898,protein:44.8} });
   await new Promise(r=>setTimeout(r,80));
   const box=c.$("rNutBox"), tog=c.shadowRoot.querySelector('[data-act="nut-toggle"]');
@@ -938,7 +938,7 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   document.querySelectorAll("[data-elconfirm] button").forEach(b=>{ if(/Ja|OK|Ersetzen|ersetzen/i.test(b.textContent)) b.click(); });
   [...document.querySelectorAll("[data-elconfirm] button")].pop()?.click();
   await new Promise(r=>setTimeout(r,200));
-  const sent=calls.find(m=>m.type==="einkaufsliste/ai/nutrition");
+  const sent=calls.find(m=>m.type==="einkaufsliste_own/ai/nutrition");
   const kc=c.shadowRoot.querySelector('[data-nut="kcal"]').value;
   tog.click(); await new Promise(r=>setTimeout(r,30)); const sum2=c.$("rNutSum").textContent;
   // ✂️ Zuschneiden: Rahmen = angezeigtes Bild (Karte schmaler als das Fenster)
@@ -1093,7 +1093,7 @@ check("💶 Schalter „Angebotspreis neben 🏷️“ Standard aus, an = „ab 
 // 🔎 Foto suchen (ohne Barcode): Auswahl nur bei Produkten, Fenster mit Treffern, antippen = übernehmen
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const keepWs=c._ws; const sent=[];
   const px="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' fill='%23f9a825'/></svg>";
-  c._ws=async(m)=>{ sent.push(m); if(m.type==="einkaufsliste/photo/search") return {reached:true, results:[{url:"https://images.openfoodfacts.org/a.jpg",thumb:px,name:"Laugenbrezel",brand:"Bäcker"},{url:"https://images.openfoodfacts.org/b.jpg",thumb:px,name:"Brezel",brand:""}]}; return {count:1}; };
+  c._ws=async(m)=>{ sent.push(m); if(m.type==="einkaufsliste_own/photo/search") return {reached:true, results:[{url:"https://images.openfoodfacts.org/a.jpg",thumb:px,name:"Laugenbrezel",brand:"Bäcker"},{url:"https://images.openfoodfacts.org/b.jpg",thumb:px,name:"Brezel",brand:""}]}; return {count:1}; };
   const able={ prod:c._photoSearchable({name:"Brezel"}), recipe:c._photoSearchable({name:"rezept#r1"}), bon:c._photoSearchable({name:"bon#1"}), ocr:c._photoSearchable({name:"x", ocr:()=>{}}) };
   c._searchPhoto({ name:"Brezel|Bäcker", onDone:()=>{ sent.push({done:true}); } }); await new Promise(r=>setTimeout(r,120));
   const root=c.shadowRoot; const host=root.querySelector(".pagehost")||document;
@@ -1101,7 +1101,7 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const cap=tiles.map(t=>t.textContent.trim());
   tiles[0]?.click(); await new Promise(r=>setTimeout(r,80));
   c._ws=keepWs;
-  return { able, q, cap, sent:sent.map(m=>m.type||(m.done?"done":"")), take:sent.find(m=>m.type==="einkaufsliste/photo/take"), search:sent.find(m=>m.type==="einkaufsliste/photo/search") }; });
+  return { able, q, cap, sent:sent.map(m=>m.type||(m.done?"done":"")), take:sent.find(m=>m.type==="einkaufsliste_own/photo/take"), search:sent.find(m=>m.type==="einkaufsliste_own/photo/search") }; });
 check("🔎 Foto suchen nur bei Produkten (nicht Rezept, Bon, Texterkennung)", r.able.prod && !r.able.recipe && !r.able.bon && !r.able.ocr, JSON.stringify(r.able));
 check("🔎 Suchfeld startet mit dem Namen allein, Notiz geht als extra mit, 2 Treffer mit Beschriftung", r.q === "Brezel" && r.search?.extra === "Bäcker" && r.cap.length === 2 && r.cap[0] === "Laugenbrezel · Bäcker", JSON.stringify(r));
 check("🔎 Antippen schickt photo/take mit Adresse und schließt", r.take?.url === "https://images.openfoodfacts.org/a.jpg" && r.take?.name === "Brezel|Bäcker" && r.sent.includes("done"), JSON.stringify(r));
@@ -1121,8 +1121,8 @@ check("🗑️ Menü hat „Löschen“ und springt zu „Einkaufsliste Produkte
 // 🎫 Gast-Link unter „Drucken & Teilen“: nur Admins, nur mit Einstellungen-PIN
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
   const keepPin=d.settings.pin, keepWs=c._ws, keepUser=c._hass.user, calls=[];
-  try { localStorage.removeItem("einkaufsliste_pin_until"); } catch (_) {}
-  c._ws=async(m)=>{ calls.push(m.type); if (m.type==="einkaufsliste/pin/check") return { ok: m.pin==="1234" }; if (m.type==="einkaufsliste/guest/create") return { path:"/einkaufsliste/gast/#abc", until:"2026-11-20T12:00:00+00:00", store_id:null, by:"Test", created:"2026-11-19T12:00:00+00:00" }; return {}; };
+  try { localStorage.removeItem("einkaufsliste_own_pin_until"); } catch (_) {}
+  c._ws=async(m)=>{ calls.push(m.type); if (m.type==="einkaufsliste_own/pin/check") return { ok: m.pin==="1234" }; if (m.type==="einkaufsliste_own/guest/create") return { path:"/einkaufsliste_own/gast/#abc", until:"2026-11-20T12:00:00+00:00", store_id:null, by:"Test", created:"2026-11-19T12:00:00+00:00" }; return {}; };
   const h=c.shadowRoot, res={};
   c._hass={...c._hass, user:{...keepUser, is_admin:false}}; c._printPage(); await sleep(60);
   res.noAdmin=!h.querySelector(".pagehost [data-guest]");
@@ -1140,11 +1140,11 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   h.querySelector("#guestPin").value="5678"; h.querySelector('.prguest [data-act="guest-create"]').click(); await sleep(150);
   res.url=h.querySelector(".prguest #guestUrl")?.value || ""; res.calls=calls.join(",");
   while (c._page) c._pageBack();
-  d.settings.pin=keepPin; d.settings.guest=null; c._guestNew=null; c._ws=keepWs; c._hass={...c._hass, user:keepUser}; try { localStorage.removeItem("einkaufsliste_pin_until"); } catch (_) {}
+  d.settings.pin=keepPin; d.settings.guest=null; c._guestNew=null; c._ws=keepWs; c._hass={...c._hass, user:keepUser}; try { localStorage.removeItem("einkaufsliste_own_pin_until"); } catch (_) {}
   c._renderAll(); return res; });
 check("🎫 Drucken & Teilen: Gast-Link nur für Admins", r.noAdmin, JSON.stringify(r));
 check("🎫 Drucken & Teilen: ohne Einstellungen-PIN bleibt der Gast-Link zu", r.noPinStays, JSON.stringify(r));
-check("🎫 Drucken & Teilen: erst PIN, dann Gast-Link-Formular, Link wird angezeigt", r.askPin && r.title === "Drucken & Teilen" && r.form && r.url.endsWith("/einkaufsliste/gast/#abc") && r.calls === "einkaufsliste/pin/check,einkaufsliste/guest/create", JSON.stringify(r));
+check("🎫 Drucken & Teilen: erst PIN, dann Gast-Link-Formular, Link wird angezeigt", r.askPin && r.title === "Drucken & Teilen" && r.form && r.url.endsWith("/einkaufsliste_own/gast/#abc") && r.calls === "einkaufsliste_own/pin/check,einkaufsliste_own/guest/create", JSON.stringify(r));
 
 // 🕒 beta.4: letzte Stunde = orange Uhr (Klasse soon, kein Text), zu = grau (closed), kein „schließt“/„zu“-Text mehr
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const d=c._data; const pad=(n)=>String(n).padStart(2,"0");
@@ -1166,7 +1166,7 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   const rec=c._data.recipes[0];
   const res={ before, call:calls[0], stars:rec.stars, n:rec.stars_n, on:h.querySelectorAll(".rstarset .iconbtn.on").length, avg:h.querySelector(".rstars small")?.textContent };
   c._data.recipes=keepR; c._ws=keepWs; c._hass={...c._hass, user:keepU}; c._view="list"; c._renderAll(); return res; });
-check("⭐ Sterne pro Person: Text, eigene Bewertung, Durchschnitt", r.before.hint === "Bewerte das letzte Essen" && r.before.on === 0 && r.call?.type === "einkaufsliste/recipe/rate" && r.call?.stars === 1 && r.stars === 2.5 && r.n === 2 && r.on === 1 && r.avg === "2,5", JSON.stringify(r));
+check("⭐ Sterne pro Person: Text, eigene Bewertung, Durchschnitt", r.before.hint === "Bewerte das letzte Essen" && r.before.on === 0 && r.call?.type === "einkaufsliste_own/recipe/rate" && r.call?.stars === 1 && r.stars === 2.5 && r.n === 2 && r.on === 1 && r.avg === "2,5", JSON.stringify(r));
 
 // 🚫 2.76.30-beta.1: „Nicht bei …“ schon beim Eintragen – nur bei „Egal wo“, gemerkte Haken vorbelegt, Haken gehen mit item/add raus
 r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const h=c.shadowRoot, d=c._data, keepWs=c._ws, keepH=d.history, calls=[];
@@ -1177,11 +1177,11 @@ r = await p.evaluate(async () => { const c=document.querySelector('#c1'); const 
   st.value="~none"; st.dispatchEvent(new Event("change",{bubbles:true,composed:true})); const shownNone=!box.hidden && box.querySelectorAll("input[data-innotin]").length===2;
   d.history=[{name:"Cola", not_in:[aldi.id]}]; nm.value="Cola"; nm.dispatchEvent(new Event("input",{bubbles:true,composed:true}));
   const pre=[...box.querySelectorAll("input[data-innotin]:checked")].map(x=>x.dataset.innotin);
-  h.querySelector("#addForm").requestSubmit(); await new Promise(r=>setTimeout(r,80)); const untouched=calls.find(m=>m.type==="einkaufsliste/item/add");
+  h.querySelector("#addForm").requestSubmit(); await new Promise(r=>setTimeout(r,80)); const untouched=calls.find(m=>m.type==="einkaufsliste_own/item/add");
   calls.length=0; st.value="~none"; st.dispatchEvent(new Event("change",{bubbles:true,composed:true})); nm.value="Chips"; nm.dispatchEvent(new Event("input",{bubbles:true,composed:true}));
   const cb=box.querySelector(`input[data-innotin="${netto.id}"]`); cb.checked=true; cb.dispatchEvent(new Event("change",{bubbles:true,composed:true}));
   const sum=h.querySelector("#inNotInSum").textContent;
-  h.querySelector("#addForm").requestSubmit(); await new Promise(r=>setTimeout(r,80)); const touched=calls.find(m=>m.type==="einkaufsliste/item/add");
+  h.querySelector("#addForm").requestSubmit(); await new Promise(r=>setTimeout(r,80)); const touched=calls.find(m=>m.type==="einkaufsliste_own/item/add");
   const reset=!h.querySelector("#inNotIn").open && !box.querySelector("input[data-innotin]:checked");
   d.history=keepH; c._ws=keepWs; c._clearForm(); c._renderAll();
   return { hiddenStore, shownNone, pre, aldi:aldi.id, untouchedNotIn:untouched && "not_in" in untouched, touchedNotIn:touched?.not_in, netto:netto.id, sum, reset }; });
@@ -1190,7 +1190,7 @@ check("🚫 Nicht bei … beim Eintragen: nur bei Egal wo, vorbelegt, wird mitge
 
 // 🍟 2.76.30-beta.2: Kochtimer-Laufband zeigt auch die Fritteuse (nur mit Airfryer Control) – erst Kochtimer, dann Fritteuse
 r = await p.evaluate(async () => {
-  const t = document.createElement("einkaufsliste-timer-ticker"); document.body.append(t);
+  const t = document.createElement("einkaufsliste-own-timer-ticker"); document.body.append(t);
   const iso = (m) => new Date(Date.now() + m * 60000).toISOString();
   const timer = { state: "1", attributes: { timer: [{ id: "t1", name: "Nudeln", ende: iso(9), fertig: false }] } };
   const z = (st, a = {}) => ({ state: st, attributes: { inhalt: null, jetzt_schuetteln: false, start_vergessen: false, wartet_seit: null, ...a } });
@@ -1198,7 +1198,7 @@ r = await p.evaluate(async () => {
     "sensor.cosori_zone_1_fertig_um": { entity_id: "sensor.cosori_zone_1_fertig_um", platform: "airfryer_control", translation_key: "zone_fertig_um", device_id: "d1" },
     "sensor.cosori_zone_2_zustand": { entity_id: "sensor.cosori_zone_2_zustand", platform: "airfryer_control", translation_key: "zone_status", device_id: "d1" },
     "sensor.cosori_grandzone_zustand": { entity_id: "sensor.cosori_grandzone_zustand", platform: "airfryer_control", translation_key: "zone_status", device_id: "d1" } };
-  const run = async (states, entities, cfg = {}) => { t.setConfig({ entity: "sensor.einkaufsliste_kochtimer", ...cfg }); t.hass = { states: { "sensor.einkaufsliste_kochtimer": timer, ...states }, entities, locale: { language: "de" } }; await new Promise((ok) => setTimeout(ok, 50));
+  const run = async (states, entities, cfg = {}) => { t.setConfig({ entity: "sensor.einkaufsliste_eigene_version_kochtimer", ...cfg }); t.hass = { states: { "sensor.einkaufsliste_eigene_version_kochtimer": timer, ...states }, entities, locale: { language: "de" } }; await new Promise((ok) => setTimeout(ok, 50));
     const h = t.shadowRoot, box = h.querySelector(".box"); const one = h.querySelector(".wrap .tx");
     const first = one.textContent.split("+++").map((x) => x.trim()).filter(Boolean);
     return { items: [...new Set(first)], fertig: box.classList.contains("fertig"), shake: box.classList.contains("schuetteln"), icon: box.querySelector("ha-icon").getAttribute("icon"), fry: one.querySelectorAll("img.fry").length, del: h.querySelector(".wrap").style.getPropertyValue("--gdel") }; };
@@ -1219,8 +1219,8 @@ check("🕒 Fertig um: Start um … → fertig um …, JETZT STARTEN orange, ver
 check("🍟 Schalter airfryer: false = nur Kochtimer", r.aus.items.length === 1 && !r.aus.fertig, JSON.stringify(r.aus));
 
 // ⏱️ 2.76.30-beta.10: Kochmodus-Restzeit wird auch bei jedem hass neu gerechnet (Fire TV würgt den 30-s-Wecker ab)
-r = await p.evaluate(`(() => { const c=${card}; const k=document.createElement("einkaufsliste-kochmodus"); document.querySelector(".wrap").after(k); k.setConfig({});
-  k.hass={...c._hass, states:{"sensor.einkaufsliste_kochmodus":{state:"Suppe",attributes:{aktiv:true,rezept:"Suppe",schritt:1,schritte:2,text:"x"}}}};
+r = await p.evaluate(`(() => { const c=${card}; const k=document.createElement("einkaufsliste-own-kochmodus"); document.querySelector(".wrap").after(k); k.setConfig({});
+  k.hass={...c._hass, states:{"sensor.einkaufsliste_eigene_version_kochmodus":{state:"Suppe",attributes:{aktiv:true,rezept:"Suppe",schritt:1,schritte:2,text:"x"}}}};
   clearInterval(k._restTick); // so tun, als hätte der Fire TV den Wecker abgewürgt
   const s=document.createElement("span"); s.className="rest"; s.dataset.end=new Date(Date.now()+20*60000).toISOString(); s.textContent="alt"; k.shadowRoot.querySelector("ha-card").append(s);
   k.hass={...k._hass}; const gleich=s.textContent; // innerhalb von 10 s: nichts tun (spart Last)
@@ -1257,7 +1257,7 @@ const dsBox = (sel) => p.evaluate(`(() => { const el=${card}.shadowRoot.querySel
   const mid = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const el=h.querySelector(".dsdrag"); const order=[...h.querySelectorAll(".storelist [data-dsid]")].map(x=>x.dataset.dsid); c._renderSettings(); return { drag:!!el, still:el?.isConnected, live:order.indexOf(el?.dataset.dsid)===order.indexOf("dc2")+1, tf:el?.style.transform||"", mark:h.querySelectorAll(".dsbefore,.dsafter").length }; })()`);
   await p.mouse.up(); await wait(80);
   const sent = await p.evaluate(`window.__dsSent.splice(0)`);
-  const ids = sent.find((m) => m.type === "einkaufsliste/group/reorder")?.ids || [];
+  const ids = sent.find((m) => m.type === "einkaufsliste_own/group/reorder")?.ids || [];
   const after = await p.evaluate(`[...${card}.shadowRoot.querySelectorAll(".storelist [data-dsid]")].map(x=>x.dataset.dsid)`);
   check("⠿ Ziehen mit der Maus: Zeile zieht live um (wie Fixkosten), andere rücken nach, kein Neuzeichnen mittendrin", mid.drag && mid.still && mid.live && !mid.tf && mid.mark === 0, JSON.stringify(mid));
   check("⠿ Loslassen: neue Reihenfolge bleibt stehen, nichts springt zurück", JSON.stringify(after) === JSON.stringify(["dc0", "dc1", "dc2", first, "dc3", "dc4", "dc5"]), JSON.stringify(after));
@@ -1307,10 +1307,10 @@ r = await cats(null);
 check("📂 Standard: alle Kategorien offen", r.n > 0 && r.closed === 0 && r.items > 0, JSON.stringify(r));
 r = await cats("closed");
 check("📂 „Alle zu“: alle Kategorien starten zu", r.n > 0 && r.closed === r.n && r.items === 0, JSON.stringify(r));
-r = await p.evaluate(`(() => { const c=${card}; localStorage.removeItem("einkaufsliste_closed_cats"); c._data.settings.view_prefs={_all:{cats:"last"}}; c._catMode=null; c._renderAll();
-  const h=c.shadowRoot.querySelector("#list .cathead"); h.click(); const saved=localStorage.getItem("einkaufsliste_closed_cats");
+r = await p.evaluate(`(() => { const c=${card}; localStorage.removeItem("einkaufsliste_own_closed_cats"); c._data.settings.view_prefs={_all:{cats:"last"}}; c._catMode=null; c._renderAll();
+  const h=c.shadowRoot.querySelector("#list .cathead"); h.click(); const saved=localStorage.getItem("einkaufsliste_own_closed_cats");
   c._catMode=null; c._renderAll(); const after=c.shadowRoot.querySelector("#list .cathead").classList.contains("closed");
-  c.shadowRoot.querySelector("#list .cathead").click(); const saved2=localStorage.getItem("einkaufsliste_closed_cats"); c._data.settings.view_prefs={}; c._catMode=null; c._renderAll(); return { saved, after, saved2 }; })()`);
+  c.shadowRoot.querySelector("#list .cathead").click(); const saved2=localStorage.getItem("einkaufsliste_own_closed_cats"); c._data.settings.view_prefs={}; c._catMode=null; c._renderAll(); return { saved, after, saved2 }; })()`);
 check("📂 „Wie zuletzt“: Zuklappen wird im Gerät gemerkt und nach dem Neuladen wiederhergestellt", r.saved && JSON.parse(r.saved).length === 1 && r.after === true && r.saved2 === "[]", JSON.stringify(r));
 r = await p.evaluate(`(() => { const c=${card}; const h=c.shadowRoot; const d=document.createElement("div"); h.querySelector("ha-card").append(d); d.innerHTML=c._viewHtml(false);
   const b=[...d.querySelectorAll('[data-act="view-cats"]')].map(x=>x.dataset.mode+":"+x.getAttribute("aria-pressed")); d.remove(); return b; })()`);
@@ -1325,7 +1325,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const h=c.shadowRoot; cons
   const brot=d.items.find(i=>i.name==="Brot"); c._toggle(brot.id); await new Promise(r=>setTimeout(r,50));
   const bar=h.querySelector("#priceBar"); const shown=!bar.hidden && /Brot/.test(bar.textContent);
   h.querySelector("#priceIn").value="2,49"; c._priceSave(); await new Promise(r=>setTimeout(r,50));
-  const pa=sent.find(m=>m.type==="einkaufsliste/price/add"); const hidden=bar.hidden;
+  const pa=sent.find(m=>m.type==="einkaufsliste_own/price/add"); const hidden=bar.hidden;
   brot.checked=false; c._toggle(brot.id); await new Promise(r=>setTimeout(r,50)); const again=!bar.hidden; h.querySelector('[data-act="price-skip"]').click(); const skipped=bar.hidden;
   c._openPrices("Milch", null, aldi); await new Promise(r=>setTimeout(r,50));
   const rows=h.querySelectorAll(".pagehost .prrow").length, up=h.querySelector(".pagehost .prrow .up")?.textContent, title=h.querySelector(".pagehost h3")?.textContent;
@@ -1361,7 +1361,7 @@ r = await p.evaluate(`(async () => { const c=${card}; const d=c._data; const it=
   const chips=[...sr.querySelectorAll("#edBc .bcchip")].map(x=>x.textContent.trim()); const btn=sr.querySelector('.editrow [data-act="barcode-assign"]'); const label=btn?.textContent.trim();
   btn.click(); await new Promise(r=>setTimeout(r,120)); const inp=findInp(); const typed=!!inp;
   if (inp) { inp.value="4006381333931"; inp.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})); }
-  await new Promise(r=>setTimeout(r,200)); const assign=sent.find(m=>m.type==="einkaufsliste/barcode/assign");
+  await new Promise(r=>setTimeout(r,200)); const assign=sent.find(m=>m.type==="einkaufsliste_own/barcode/assign");
   const chips2=[...sr.querySelectorAll("#edBc .bcchip")].length;
   const keepCan=c._canScan, keepApp=c._appScan; let got=null; c._canScan=()=>true; c._appScan=(o)=>{ got=o; };
   c._scanOrType(()=>{}, "▥ Test"); const alt1=got?.altLabel; got=null; c._scanButton(); const alt2=got?.altLabel;

@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DE = ROOT / "README.md"
 EN = ROOT / "README.en.md"
-CARD = ROOT / "custom_components" / "einkaufsliste" / "www" / "einkaufsliste-card.js"
+CARD = ROOT / "custom_components" / "einkaufsliste_own" / "www" / "einkaufsliste-own-card.js"
 
 HEADING = re.compile(r"^(#{1,6}) ")
 CODE_BLOCK = re.compile(r"^```.*?^```", re.M | re.S)
@@ -52,13 +52,13 @@ def _text(path: Path) -> str:
 
 
 def _entities(text: str) -> set[str]:
-    return set(re.findall(r"\b((?:sensor|binary_sensor|todo|event)\.einkaufsliste_[a-z0-9_]+)", text))
+    return set(re.findall(r"\b((?:sensor|binary_sensor)\.einkaufsliste_eigene_version_[a-z0-9_]+|(?:todo|event)\.einkaufsliste_own_[a-z0-9_]+)", text))
 
 
 def _events(text: str) -> set[str]:
-    """Ereignisse wie einkaufsliste_timer_fertig (ohne Entitäts-Namen davor)."""
-    return set(re.findall(r"(?<![.\w])(einkaufsliste_[a-z_]+)\b", CODE_BLOCK.sub("", text))) | set(
-        re.findall(r"event_type: (einkaufsliste_[a-z_]+)", text)
+    """Ereignisse wie einkaufsliste_own_timer_fertig (ohne Entitäts-Namen davor)."""
+    return set(re.findall(r"(?<![.\w])(einkaufsliste_own_[a-z_]+)\b", CODE_BLOCK.sub("", text))) | set(
+        re.findall(r"event_type: (einkaufsliste_own_[a-z_]+)", text)
     )
 
 
