@@ -434,7 +434,7 @@ async def test_sidebar_panel_is_an_option(hass):
         hass.config_entries.async_update_entry(entry, options={**entry.options, "sidebar": True})
         await hass.async_block_till_done()
         panel = panels()["einkaufsliste_own"]
-        assert panel.sidebar_title == "Einkaufsliste" and panel.sidebar_icon == "mdi:cart"
+        assert panel.sidebar_title == "Einkaufsliste eigene Version" and panel.sidebar_icon == "mdi:cart"
         assert panel.require_admin is False
         assert panel.config["_panel_custom"]["module_url"].startswith("/einkaufsliste_own_files/einkaufsliste-own-panel.js")
         assert panel.config["card_url"].startswith("/einkaufsliste_own_files/einkaufsliste-own-card.js")
@@ -1970,12 +1970,12 @@ async def test_import_from_other_apps(hass, setup, hass_ws_client):
 
     # HA-To-do-Liste (hier die eingebaute HA-Einkaufsliste)
     await _setup_shopping_list(hass)
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "Kaffee"}, blocking=True)
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "3 Joghurt"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "Kaffee"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "3 Joghurt"}, blocking=True)
     await client.send_json({"id": 2, "type": "einkaufsliste_own/import/todo_lists"})
     lists = (await client.receive_json())["result"]
-    assert any(x["entity_id"] == "todo.einkaufsliste_own" for x in lists)
-    await client.send_json({"id": 3, "type": "einkaufsliste_own/import/todo", "entity_id": "todo.einkaufsliste_own"})
+    assert any(x["entity_id"] == "todo.einkaufsliste" for x in lists)
+    await client.send_json({"id": 3, "type": "einkaufsliste_own/import/todo", "entity_id": "todo.einkaufsliste"})
     res = await client.receive_json()
     assert res["success"], res
     assert res["result"]["added"] == 2
@@ -2194,27 +2194,27 @@ async def test_zones_mascot_todo_sync(hass: HomeAssistant, setup, hass_ws_client
 
     # 🔁 To-do-Liste (hier die eingebaute HA-Einkaufsliste)
     await _setup_shopping_list(hass)
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "Kaffee"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "Kaffee"}, blocking=True)
     netto = next(s for s in m.stores if s["name"] == "Netto")
-    await client.send_json({"id": 2, "type": "einkaufsliste_own/todo_sync/set", "entity_id": "todo.einkaufsliste_own", "store_id": netto["id"]})
+    await client.send_json({"id": 2, "type": "einkaufsliste_own/todo_sync/set", "entity_id": "todo.einkaufsliste", "store_id": netto["id"]})
     assert (await client.receive_json())["success"]
     await hass.async_block_till_done()
     kaffee = next(i for i in m.items if i["name"] == "Kaffee")
     assert kaffee["store_id"] == netto["id"] and not kaffee["checked"]
-    assert hass.states.get("todo.einkaufsliste_own").state == "0"  # dort gelöscht
+    assert hass.states.get("todo.einkaufsliste").state == "0"  # dort gelöscht
     # später Gesagtes kommt von selbst
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "2 Milch"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "2 Milch"}, blocking=True)
     await hass.async_block_till_done()
     milch = next(i for i in m.items if i["name"] == "Milch")
     assert milch["quantity"] == "2x" and milch["store_id"] == netto["id"]
-    assert hass.states.get("todo.einkaufsliste_own").state == "0"
+    assert hass.states.get("todo.einkaufsliste").state == "0"
     info = m.as_dict()["settings"]["todo_syncs"][0]
-    assert info["entity_id"] == "todo.einkaufsliste_own" and info["count"] == 2 and info["ok"]
+    assert info["entity_id"] == "todo.einkaufsliste" and info["count"] == 2 and info["ok"]
     assert m.log[-1]["v"] == "sync"
     # ausschalten
     await client.send_json({"id": 3, "type": "einkaufsliste_own/todo_sync/set", "entity_id": None})
     assert (await client.receive_json())["success"]
-    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste_own", "item": "Tee"}, blocking=True)
+    await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkaufsliste", "item": "Tee"}, blocking=True)
     await hass.async_block_till_done()
     assert not any(i["name"] == "Tee" for i in m.items)
     assert m.as_dict()["settings"]["todo_syncs"] == []
@@ -2310,7 +2310,7 @@ async def test_todo_sync_keep_and_full(hass: HomeAssistant, setup) -> None:
     from homeassistant.util import dt as dt_util
     m = mgr(hass)
     await _setup_shopping_list(hass)
-    ent = "todo.einkaufsliste_own"
+    ent = "todo.einkaufsliste"
 
     async def todo():
         r = await hass.services.async_call("todo", "get_items", {"entity_id": ent}, blocking=True, return_response=True)

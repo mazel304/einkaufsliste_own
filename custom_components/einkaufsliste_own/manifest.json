@@ -17,6 +17,9 @@
   ],
   "documentation": "https://github.com/mazel304/einkaufsliste_own",
   "integration_type": "service",
+  "categories": [
+    "productivity_information.shopping_groceries"
+  ],
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/mazel304/einkaufsliste_own/issues",
   "requirements": [],
