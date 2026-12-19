@@ -28,6 +28,31 @@ def parsed_rows(payload):
     raise ValueError(f"Unerwartete Parser-Antwort: {str(payload)[:500]}")
 
 
+def ensure_food_id(session, base, food):
+    """Resolve parser-created food objects to a persisted Mealie food ID."""
+    if not isinstance(food, dict):
+        return food
+    if food.get("id"):
+        return food
+    name = str(food.get("name") or "").strip()
+    if not name:
+        return None
+    # Reuse an existing group food by exact case-insensitive name.
+    response = api_call(session, "GET", f"{base}/api/foods", params={"search": name, "perPage": 100})
+    data = response.json()
+    matches = data.get("items", []) if isinstance(data, dict) else data if isinstance(data, list) else []
+    for candidate in matches:
+        if str(candidate.get("name", "")).casefold() == name.casefold() and candidate.get("id"):
+            food["id"] = candidate["id"]
+            return food
+    # Mealie recipe ingredient relations require an existing food ID.
+    created = api_call(session, "POST", f"{base}/api/foods", json={"name": name}).json()
+    food["id"] = created.get("id")
+    if not food.get("id"):
+        raise ValueError(f"Mealie hat für Food '{name}' keine ID zurückgegeben: {created}")
+    return food
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="nur analysieren, nicht speichern")
@@ -127,7 +152,8 @@ def main():
                         clean["unit"] = unit
                     food = ing.get("food")
                     if isinstance(food, dict):
-                        clean["food"] = {k: food[k] for k in ("id", "name", "pluralName", "description", "extras") if k in food}
+                        resolved_food = ensure_food_id(session, base, dict(food))
+                        clean["food"] = {k: resolved_food[k] for k in ("id", "name", "pluralName", "description", "extras") if k in resolved_food}
                     else:
                         clean["food"] = food
                     clean_ingredients.append(clean)
