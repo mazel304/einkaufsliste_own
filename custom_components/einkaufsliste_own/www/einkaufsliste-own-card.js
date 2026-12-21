@@ -10139,6 +10139,25 @@ ${(() => {
     return `<div class="srow rsearch"><ha-icon class="prev" icon="mdi:magnify"></ha-icon><input class="grow" id="${id}" type="search" placeholder="Rezept oder Zutat suchen, z. B. Nudeln" value="${esc(this._recipeFilter || "")}" autocomplete="off"><button class="iconbtn rstarsort${this._recStarSort() ? " on" : ""}" data-act="recipe-star-sort" title="Sortieren: Familienliebling zuerst (⭐ Sterne)" aria-label="Sortieren: Familienliebling zuerst" aria-pressed="${this._recStarSort()}"><ha-icon icon="${this._recStarSort() ? "mdi:star" : "mdi:star-outline"}"></ha-icon></button><button class="iconbtn rclear" data-act="recipe-search-clear" title="Suche löschen" aria-label="Suche löschen" ${this._recipeFilter ? "" : "hidden"}><ha-icon icon="mdi:eraser"></ha-icon></button></div>${elIsPc() ? `<p class="hint">⌨️ Klick = markieren · Doppelklick oder Enter = öffnen · ↑↓ = blättern · Esc = zurück</p>` : ""}`;
   }
 
+  _showRandomRecipePlanDialog() {
+    this._closeRandomRecipePlanDialog();
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const overlay = document.createElement("div");
+    overlay.id = "randomRecipePlanDialog";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px";
+    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><p style="opacity:.75">Es werden bis zu so viele zufällige Rezepte ausgewählt. Das Startdatum wird für die Planung aktuell noch nicht verwendet.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
+    overlay.addEventListener("click", (event) => { if (event.target === overlay) this._closeRandomRecipePlanDialog(); });
+    this.shadowRoot.append(overlay);
+    overlay.querySelector('[name="days"]')?.focus();
+  }
+
+  _closeRandomRecipePlanDialog() {
+    this.shadowRoot?.querySelector("#randomRecipePlanDialog")?.remove();
+  }
+
   _renderRecipes() {
     this._parkForm();
     const ov = this.$("otherView");
@@ -10146,7 +10165,7 @@ ${(() => {
     // Suchfeld nur einmal bauen – sonst springt beim Tippen der Cursor raus
     const aiOn = !!this._data.settings?.ai_on && !this._privacyOn();
     if (!ov.querySelector("#recipeList") || !!ov.querySelector("#recipeSearch") !== count > 0 || !!ov.querySelector('[data-act="ai-cook"]') !== aiOn) {
-      ov.innerHTML = `<div class="sec"><h3 class="viewhead" style="--ic:${SET_COLORS.recipes}"><ha-icon icon="mdi:chef-hat"></ha-icon>Rezepte<span style="flex:1"></span>${count ? `<button class="btn" data-act="recipe-plan-random" title="Sieben zufällige Rezepte für die nächste Woche auswählen"><ha-icon icon="mdi:dice-5-outline"></ha-icon><span class="lbl">Woche zufällig planen</span></button>` : ""}<button class="btn" data-act="prop-new" title="Rezept vorschlagen" aria-label="Rezept vorschlagen"><ha-icon icon="mdi:book-plus-outline"></ha-icon><span class="lbl">Rezept vorschlagen</span></button>${aiOn ? `<button class="btn" data-act="ai-cook" title="Was kann ich kochen? (mit KI)"><ha-icon icon="mdi:robot-happy-outline"></ha-icon><span class="lbl">Was kann ich kochen?</span></button>` : ""}<button class="btn" data-act="gar" title="Gar-Zeiten"><ha-icon icon="mdi:pot-steam-outline"></ha-icon><span class="lbl">Gar-Zeiten</span></button><button class="btn gearbtn" data-act="recipe-settings" title="Einstellungen der Rezepte"><ha-icon icon="mdi:cog-outline"></ha-icon><span class="lbl">Einstellungen</span></button></h3>${
+      ov.innerHTML = `<div class="sec"><h3 class="viewhead" style="--ic:${SET_COLORS.recipes}"><ha-icon icon="mdi:chef-hat"></ha-icon>Rezepte<span style="flex:1"></span>${count ? `<button class="btn" data-act="recipe-plan-random" title="Zufällige Rezepte für einen Zeitraum auswählen"><ha-icon icon="mdi:dice-5-outline"></ha-icon><span class="lbl">Zufällig planen</span></button>` : ""}<button class="btn" data-act="prop-new" title="Rezept vorschlagen" aria-label="Rezept vorschlagen"><ha-icon icon="mdi:book-plus-outline"></ha-icon><span class="lbl">Rezept vorschlagen</span></button>${aiOn ? `<button class="btn" data-act="ai-cook" title="Was kann ich kochen? (mit KI)"><ha-icon icon="mdi:robot-happy-outline"></ha-icon><span class="lbl">Was kann ich kochen?</span></button>` : ""}<button class="btn" data-act="gar" title="Gar-Zeiten"><ha-icon icon="mdi:pot-steam-outline"></ha-icon><span class="lbl">Gar-Zeiten</span></button><button class="btn gearbtn" data-act="recipe-settings" title="Einstellungen der Rezepte"><ha-icon icon="mdi:cog-outline"></ha-icon><span class="lbl">Einstellungen</span></button></h3>${
         count ? this._recipeSearchHtml("recipeSearch") : ""}<div id="propBox" class="propbox" hidden></div><div id="recipeList"></div></div>`;
     }
     this._renderRecipeList();
@@ -16827,15 +16846,31 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           .then(() => { rec.plan = next; this._toast(next === "week" ? "📅 Diese Woche eingeplant" : next === "wish" ? "💭 Als Essenswunsch gemerkt" : "Aus dem Essensplan genommen"); this._renderRecipeList(); }).catch(() => {});
         break;
       }
-      case "recipe-plan-random": { // 🎲 bis zu sieben neue Rezepte zufällig für den Wochenplan auswählen
+      case "recipe-plan-random": { // 🎲 Dialog für zufällige Rezeptplanung öffnen
+        this._showRandomRecipePlanDialog();
+        break;
+      }
+      case "recipe-plan-random-cancel": {
+        this._closeRandomRecipePlanDialog();
+        break;
+      }
+      case "recipe-plan-random-confirm": {
+        const dialog = this.shadowRoot?.querySelector("#randomRecipePlanDialog");
+        const startDate = dialog?.querySelector('[name="startDate"]')?.value;
+        const days = Number(dialog?.querySelector('[name="days"]')?.value);
+        if (!startDate || !Number.isInteger(days) || days < 1 || days > 31) {
+          this._toast("Bitte Startdatum und eine Anzahl von 1 bis 31 Tagen eingeben");
+          break;
+        }
         const candidates = (this._data.recipes || []).filter((r) => r.plan !== "week");
-        if (!candidates.length) { this._toast("Alle Rezepte sind bereits für diese Woche eingeplant"); break; }
+        if (!candidates.length) { this._closeRandomRecipePlanDialog(); this._toast("Alle Rezepte sind bereits eingeplant"); break; }
         // Fisher-Yates: bestehende Wochenpläne bleiben erhalten, Wünsche werden bei Auswahl zu „Diese Woche“.
         for (let i = candidates.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
         }
-        const selected = candidates.slice(0, 7);
+        const selected = candidates.slice(0, Math.min(days, candidates.length));
+        this._closeRandomRecipePlanDialog();
         let updated = 0;
         try {
           for (const rec of selected) {
@@ -16843,7 +16878,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
             rec.plan = "week";
             updated++;
           }
-          this._toast(`🎲 ${updated} ${updated === 1 ? "Rezept" : "Rezepte"} zufällig für nächste Woche eingeplant`);
+          this._toast(`🎲 ${updated} ${updated === 1 ? "Rezept" : "Rezepte"} zufällig ab ${new Date(`${startDate}T12:00:00`).toLocaleDateString("de-DE")} eingeplant`);
           this._renderRecipeList();
         } catch (_) {
           this._toast(`${updated} Rezepte eingeplant; beim nächsten Rezept gab es einen Fehler`);
