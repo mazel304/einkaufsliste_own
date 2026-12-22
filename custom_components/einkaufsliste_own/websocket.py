@@ -212,7 +212,7 @@ def _run(
         ):
             result = func(manager)
     except ValueError as err:
-        connection.send_result(msg["id"], {"error": str(err)})
+        connection.send_error(msg["id"], "invalid", str(err))
         return
     except Exception as err:  # noqa: BLE001 – etwas ging technisch schief: ins Fehler-Protokoll, die Karte bekommt eine Meldung
         _LOGGER.error("Befehl %s ging schief", msg.get("type"), exc_info=True)
