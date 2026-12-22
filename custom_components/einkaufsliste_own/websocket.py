@@ -50,6 +50,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_recipe_add,
         ws_recipe_update,
         ws_recipe_plan_dates,
+        ws_plan_calendar_events,
         ws_recipe_remove,
         ws_recipe_apply,
         ws_recipe_unapply,
@@ -92,6 +93,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mascot,
         ws_plan_reset,
         ws_plan_weights,
+        ws_plan_avoid,
+        ws_plan_time_limits,
         ws_timer_start,
         ws_timer_cancel,
         ws_cook_set,
@@ -635,6 +638,60 @@ def ws_recipe_plan_dates(hass, connection, msg):
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): "einkaufsliste_own/plan/calendar_events",
+        vol.Required("start_date"): vol.All(str, vol.Length(min=10, max=10)),
+        vol.Required("end_date"): vol.All(str, vol.Length(min=10, max=10)),
+    }
+)
+@websocket_api.async_response
+async def ws_plan_calendar_events(hass, connection, msg):
+    """📅 Termintage im Planungszeitraum aus allen Kalendern ermitteln."""
+    from datetime import date, datetime, time, timedelta
+
+    try:
+        start_day = date.fromisoformat(msg["start_date"])
+        end_day = date.fromisoformat(msg["end_date"])
+        if end_day < start_day or (end_day - start_day).days > 31:
+            raise ValueError("Der Kalenderzeitraum ist ungültig.")
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+
+    calendars = sorted(state.entity_id for state in hass.states.async_all("calendar"))
+    if not calendars:
+        connection.send_result(msg["id"], {"busy_dates": [], "calendars": []})
+        return
+    if not hass.services.has_service("calendar", "get_events"):
+        connection.send_error(msg["id"], "calendar_unavailable", "Der Home-Assistant-Kalenderdienst ist nicht verfügbar.")
+        return
+
+    start = datetime.combine(start_day, time.min).astimezone()
+    end = datetime.combine(end_day + timedelta(days=1), time.min).astimezone()
+    busy_dates: set[str] = set()
+    for calendar_id in calendars:
+        response = await hass.services.async_call(
+            "calendar", "get_events",
+            {"entity_id": calendar_id, "start_date_time": start, "end_date_time": end},
+            blocking=True, return_response=True,
+        )
+        for event in ((response or {}).get(calendar_id) or {}).get("events", []):
+            event_start = str(event.get("start") or "")
+            event_end = str(event.get("end") or "")
+            # Nur abends relevante, zeitgebundene Termine beeinflussen die
+            # Auswahl. 13–14 Uhr bleibt für das Abendessen ohne Bedeutung.
+            if "T" not in event_start or "T" not in event_end:
+                continue
+            start_time = event_start.split("T", 1)[1][:5]
+            end_time = event_end.split("T", 1)[1][:5]
+            ends_before_dinner = event_start[:10] == event_end[:10] and "16:00" <= end_time <= "18:30"
+            starts_late = start_time >= "19:00"
+            if ends_before_dinner or starts_late:
+                busy_dates.add(event_start[:10])
+    connection.send_result(msg["id"], {"busy_dates": sorted(busy_dates), "calendars": calendars})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): "einkaufsliste_own/recipe/rate",
         vol.Required("recipe_id"): str,
         vol.Required("stars"): vol.All(vol.Coerce(int), vol.Range(min=0, max=5)),
@@ -1013,6 +1070,31 @@ def ws_plan_reset(hass, connection, msg):
 @callback
 def ws_plan_weights(hass, connection, msg):
     _run(hass, connection, msg, lambda m: m.set_plan_weights(msg["weights"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsliste_own/plan_avoid/set",
+        vol.Required("values"): [vol.All(str, vol.Length(max=80))],
+    }
+)
+@callback
+def ws_plan_avoid(hass, connection, msg):
+    _run(hass, connection, msg, lambda m: m.set_plan_avoid(msg["values"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsliste_own/plan_time_limits/set",
+        vol.Required("values"): vol.Schema({
+            vol.Required("appointment"): vol.All(vol.Coerce(int), vol.Range(min=0, max=1440)),
+            vol.Required("weekday"): vol.All(vol.Coerce(int), vol.Range(min=0, max=1440)),
+        }),
+    }
+)
+@callback
+def ws_plan_time_limits(hass, connection, msg):
+    _run(hass, connection, msg, lambda m: m.set_plan_time_limits(msg["values"]))
 
 
 @websocket_api.websocket_command(

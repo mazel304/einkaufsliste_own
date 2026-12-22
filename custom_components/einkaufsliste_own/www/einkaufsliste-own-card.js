@@ -8850,6 +8850,7 @@ ${(() => {
   _planSetHtml() {
     const d = this._data || {};
     const weights = d.settings?.plan_weights || { recent: 40, rating: 30, variety: 30 };
+    const timeLimits = d.settings?.plan_time_limits || { appointment: 30, weekday: 60 };
     return `
         <div>
           ${this._swHtml("plan-reset-toggle", d.settings?.plan_reset_on !== false, "Eingeplante Rezepte automatisch zurücksetzen")}
@@ -8861,6 +8862,15 @@ ${(() => {
           <div class="srow"><span class="grow">Rezeptbewertung</span><input id="planWeightRating" type="number" min="0" max="100" step="1" value="${weights.rating}"><span>%</span></div>
           <div class="srow"><span class="grow">Vielfalt</span><input id="planWeightVariety" type="number" min="0" max="100" step="1" value="${weights.variety}"><span>%</span></div>
           <div class="btnrow"><button class="btn primary" data-act="plan-weights-save"><ha-icon icon="mdi:content-save-outline"></ha-icon>Gewichtung speichern</button></div>
+          <h4>⏱️ Maximale Zubereitungszeit</h4>
+          <p class="hint">Minuten eintragen. 0 bedeutet ohne Zeitlimit. Sonntags ohne Abendtermin sind längere Rezepte möglich; samstags gilt kein eigenes Zeitlimit.</p>
+          <div class="srow"><span class="grow">Mit passendem Abendtermin</span><input id="planTimeAppointment" type="number" min="0" max="1440" step="1" value="${timeLimits.appointment}"><span>Min.</span></div>
+          <div class="srow"><span class="grow">Montag bis Freitag ohne Abendtermin</span><input id="planTimeWeekday" type="number" min="0" max="1440" step="1" value="${timeLimits.weekday}"><span>Min.</span></div>
+          <div class="btnrow"><button class="btn primary" data-act="plan-time-limits-save"><ha-icon icon="mdi:content-save-outline"></ha-icon>Zeitlimits speichern</button></div>
+          <h4>🚫 Allergien und gemiedene Lebensmittel</h4>
+          <p class="hint">Kommagetrennt oder je Eintrag eine Zeile. Rezepte, deren Name oder Zutaten einen Eintrag enthalten, werden bei der Zufallsauswahl ausgelassen.</p>
+          <textarea id="planAvoid" rows="3" placeholder="z. B. Erdnüsse, Laktose, Koriander" style="width:100%;box-sizing:border-box;font:inherit">${esc((d.settings?.plan_avoid || []).join(", "))}</textarea>
+          <div class="btnrow"><button class="btn primary" data-act="plan-avoid-save"><ha-icon icon="mdi:content-save-outline"></ha-icon>Ausschlüsse speichern</button></div>
         </div>`;
   }
 
@@ -10155,7 +10165,7 @@ ${(() => {
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px";
-    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><b>Tage ohne geplantes Essen anhaken:</b><div id="randomRecipePlanDays" style="margin:8px 0 14px"></div><p style="opacity:.75">Für jeden nicht angehakten Tag wird ein zufälliges Rezept ausgewählt.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
+    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><b>Tage ohne geplantes Essen anhaken:</b><div id="randomRecipePlanDays" style="margin:8px 0 14px"></div><p style="opacity:.75">Für Termine, die zwischen 16:00 und 18:30 Uhr enden oder ab 19:00 Uhr beginnen, gilt das Terminlimit aus den Einstellungen. Das gilt auch sonntags. Termine von 13:00 bis 14:00 Uhr und ganztägige Termine zählen nicht als Einschränkung.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
     overlay.addEventListener("click", (event) => { if (event.target === overlay) this._closeRandomRecipePlanDialog(); });
     overlay.addEventListener("input", (event) => { if (event.target.matches('[name="startDate"], [name="days"]')) this._updateRandomRecipePlanDays(); });
     this.shadowRoot.append(overlay);
@@ -10400,6 +10410,7 @@ ${(() => {
       const grp = (key) => found.filter((x) => !x.r.plan_date && (x.r.plan || "") === key);
       const sec = (title, list, extra = "") => `<h4 class="plansec">${title}</h4>${extra}` + (list.length ? list.map(rowHtml).join("") : `<p class="hint">Noch kein Rezept geplant</p>`);
       const applyBtn = `<div class="btnrow"><button class="btn" type="button" data-act="recipe-plan-apply"><ha-icon icon="mdi:cart-plus"></ha-icon>Alle Zutaten auf die Liste</button></div>`;
+      if (weekN > 0) html.push(applyBtn);
       const dates = dated.map((r) => r.plan_date).sort();
       const anchor = dates.length ? dates[0] : new Date().toISOString().slice(0, 10);
       const [yy, mm, dd] = anchor.split("-").map(Number);
@@ -10413,7 +10424,6 @@ ${(() => {
         const rows = found.filter((x) => x.r.plan_date === key || (x.r.plan === "week" && !x.r.plan_date && key === toKey(new Date())));
         html.push(sec(`📅 ${day.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}`, rows));
       }
-      if (weekN > 0) html.push(applyBtn);
       html.push(sec(`💭 Essenswünsche (${wishN})`, grp("wish")));
       html.push(sec("🍽️ Alle Rezepte", grp("")));
     } else {
@@ -16904,8 +16914,24 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         }
         const planDates = [...(dialog?.querySelectorAll('[data-skip-day]:not(:checked)') || [])].map((x) => x.value);
         if (!planDates.length) { this._toast("Alle Tage sind abgewählt – bitte mindestens einen Tag auswählen"); break; }
-        const candidates = (this._data.recipes || []).filter((r) => !r.plan_date);
-        if (!candidates.length) { this._closeRandomRecipePlanDialog(); this._toast("Alle Rezepte sind bereits eingeplant"); break; }
+        let busyDates;
+        try {
+          const endDate = new Date(`${startDate}T12:00:00`);
+          endDate.setDate(endDate.getDate() + days - 1);
+          const endKey = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
+          const calendarData = await this._ws({ type: "einkaufsliste_own/plan/calendar_events", start_date: startDate, end_date: endKey });
+          busyDates = new Set(calendarData?.busy_dates || []);
+        } catch (err) {
+          this._toast(`Kalendertermine konnten nicht gelesen werden: ${String(err?.message || err || "unbekannter Fehler").slice(0, 150)}`);
+          break;
+        }
+        const avoid = (this._data.settings?.plan_avoid || []).map((x) => String(x).trim().toLocaleLowerCase("de-DE")).filter(Boolean);
+        const candidates = (this._data.recipes || []).filter((r) => {
+          if (r.plan_date) return false;
+          const text = `${r.name || ""} ${(r.items || []).map((i) => `${i.name || ""} ${i.note || ""} ${i.own_note || ""}`).join(" ")}`.toLocaleLowerCase("de-DE");
+          return !avoid.some((term) => text.includes(term));
+        });
+        if (!candidates.length) { this._closeRandomRecipePlanDialog(); this._toast(avoid.length ? "Alle nicht eingeplanten Rezepte enthalten ausgeschlossene Lebensmittel." : "Alle Rezepte sind bereits eingeplant"); break; }
         const weights = this._data.settings?.plan_weights || { recent: 40, rating: 30, variety: 30 };
         const groupOf = (r) => {
           if (r.group) return r.group;
@@ -16913,27 +16939,40 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           const rules = [["fisch", /lachs|fisch|thunfisch|forelle|garnele|shrimp/], ["gefluegel", /hähn|huhn|pute|truthahn/], ["fleisch", /fleisch|rind|schwein|hack|schnitzel|wurst/], ["nudeln", /nudel|pasta|spaghetti|reis/], ["kartoffeln", /kartoffel|gnocchi/], ["suppen", /suppe|eintopf|brühe/], ["vegetarisch", /vegetar|vegan|gemüse|linsen|bohnen/]];
           return rules.find(([, rx]) => rx.test(text))?.[0] || "sonstiges";
         };
-        const selected = [], groupCounts = new Map(), pool = [...candidates];
+        const assignments = [], groupCounts = new Map(), pool = [...candidates];
         for (const r of (this._data.recipes || []).filter((x) => x.plan_date)) groupCounts.set(groupOf(r), (groupCounts.get(groupOf(r)) || 0) + 1);
         for (const date of planDates) {
-          if (!pool.length) break;
-          const scores = pool.map((r) => {
+          const [year, month, day] = date.split("-").map(Number);
+          const isSunday = new Date(year, month - 1, day).getDay() === 0;
+          const limits = this._data.settings?.plan_time_limits || { appointment: 30, weekday: 60 };
+          const weekday = new Date(year, month - 1, day).getDay();
+          const limit = busyDates.has(date) ? Number(limits.appointment) : weekday >= 1 && weekday <= 5 ? Number(limits.weekday) : 0;
+          const hasTimeLimit = Number.isFinite(limit) && limit > 0;
+          const dayPool = hasTimeLimit ? pool.filter((r) => r.minutes !== null && r.minutes !== undefined && String(r.minutes).trim() !== "" && Number.isFinite(Number(r.minutes)) && Number(r.minutes) <= limit) : pool;
+          if (!dayPool.length) {
+            this._toast(hasTimeLimit
+              ? `Für den ${new Date(`${date}T12:00:00`).toLocaleDateString("de-DE")} gibt es kein freies Rezept mit eingetragener Zubereitungszeit bis ${limit} Minuten. Bitte ergänze Rezeptzeiten oder ändere die Zeitlimits.`
+              : "Es sind nicht genügend freie Rezepte für alle ausgewählten Tage vorhanden.");
+            break;
+          }
+          const scores = dayPool.map((r) => {
             const last = Date.parse(`${r.last_planned_at || ""}T12:00:00`);
             const age = Number.isFinite(last) ? Math.min(1, Math.max(0, (Date.now() - last) / (60 * 86400000))) : 1;
             const stars = Math.max(0, Math.min(5, Number(r.stars) || 0)) / 5;
             const diversity = 1 / (1 + (groupCounts.get(groupOf(r)) || 0));
             return (weights.recent / 100) * age + (weights.rating / 100) * stars + (weights.variety / 100) * diversity;
           });
-          const total = scores.reduce((a, b) => a + b, 0) || pool.length;
-          let roll = Math.random() * total, index = pool.length - 1;
+          const total = scores.reduce((a, b) => a + b, 0) || dayPool.length;
+          let roll = Math.random() * total, index = dayPool.length - 1;
           for (let i = 0; i < scores.length; i++) { roll -= scores[i]; if (roll <= 0) { index = i; break; } }
-          const [rec] = pool.splice(index, 1);
-          selected.push(rec);
+          const rec = dayPool[index];
+          pool.splice(pool.indexOf(rec), 1);
+          assignments.push({ recipe_id: rec.id, date });
           groupCounts.set(groupOf(rec), (groupCounts.get(groupOf(rec)) || 0) + 1);
         }
+        if (assignments.length !== planDates.length) break;
         this._closeRandomRecipePlanDialog();
         try {
-          const assignments = selected.map((rec, i) => ({ recipe_id: rec.id, date: planDates[i] }));
           await this._ws({ type: "einkaufsliste_own/recipe/plan_dates", assignments });
           for (const assignment of assignments) {
             const rec = this._recipe(assignment.recipe_id);
@@ -16969,6 +17008,24 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         }
         this._ws({ type: "einkaufsliste_own/plan_weights/set", weights })
           .then(() => { this._toast("⚖️ Gewichtung gespeichert"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
+        break;
+      }
+      case "plan-time-limits-save": {
+        const values = {
+          appointment: Number(this.$("planTimeAppointment")?.value),
+          weekday: Number(this.$("planTimeWeekday")?.value),
+        };
+        if (Object.values(values).some((n) => !Number.isInteger(n) || n < 0 || n > 1440)) {
+          this._toast("Bitte beide Zeitlimits als ganze Minuten zwischen 0 und 1440 eingeben."); break;
+        }
+        this._ws({ type: "einkaufsliste_own/plan_time_limits/set", values })
+          .then(() => { this._toast("⏱️ Zeitlimits gespeichert"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
+        break;
+      }
+      case "plan-avoid-save": {
+        const values = (this.$("planAvoid")?.value || "").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+        this._ws({ type: "einkaufsliste_own/plan_avoid/set", values })
+          .then(() => { this._toast("🚫 Ausschlüsse gespeichert"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
         break;
       }
       case "mascot-toggle":

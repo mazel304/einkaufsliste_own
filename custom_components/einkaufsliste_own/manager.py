@@ -664,6 +664,8 @@ class EinkaufslisteManager:
         self.plan_reset_day: int = 0  # 0 = Montag … 6 = Sonntag (Uhrzeit fest 03:30)
         self.plan_last_reset: str | None = None
         self.plan_weights: dict[str, int] = {"recent": 40, "rating": 30, "variety": 30}
+        self.plan_avoid: list[str] = []
+        self.plan_time_limits: dict[str, int] = {"appointment": 30, "weekday": 60}
         self.labels: bool = False  # 🏷️ Text unter den Icons an/aus – gilt für alle Karten und Handys
         self.privacy: bool = False  # 🔒 Datenschutz an = keine Kamera, keine Fotos, kein Barcode-Scanner (für alle Geräte)
         self.spend: bool = False  # 🧾 Einkaufs-Protokoll an/aus (standardmäßig aus) – gilt für alle
@@ -919,6 +921,17 @@ class EinkaufslisteManager:
                     self.plan_weights = weights
             except (TypeError, ValueError):
                 pass
+        raw_avoid = data.get("plan_avoid", [])
+        if isinstance(raw_avoid, list):
+            self.plan_avoid = list(dict.fromkeys(str(x).strip()[:80] for x in raw_avoid if str(x).strip()))[:100]
+        raw_limits = data.get("plan_time_limits")
+        if isinstance(raw_limits, dict):
+            try:
+                limits = {key: int(raw_limits.get(key, default)) for key, default in (("appointment", 30), ("weekday", 60))}
+                if all(not isinstance(raw_limits.get(key, default), bool) and 0 <= value <= 1440 for (key, default), value in zip((("appointment", 30), ("weekday", 60)), limits.values())):
+                    self.plan_time_limits = limits
+            except (TypeError, ValueError):
+                pass
         self.timers = [t for t in (data.get("timers") or []) if isinstance(t, dict) and t.get("id") and t.get("end")]
         self.labels = bool(data.get("labels", False))
         nt = data.get("note_templates")
@@ -1044,6 +1057,8 @@ class EinkaufslisteManager:
             "plan_reset_day": self.plan_reset_day,
             "plan_last_reset": self.plan_last_reset,
             "plan_weights": self.plan_weights,
+            "plan_avoid": self.plan_avoid,
+            "plan_time_limits": self.plan_time_limits,
             "timers": self.timers,
             "labels": self.labels,
             "note_templates": self.note_templates,
@@ -1170,6 +1185,8 @@ class EinkaufslisteManager:
                 "plan_reset_on": self.plan_reset_on,
                 "plan_reset_day": self.plan_reset_day,
                 "plan_weights": self.plan_weights,
+                "plan_avoid": self.plan_avoid,
+                "plan_time_limits": self.plan_time_limits,
                 "labels": self.labels,
                 "note_templates": self.effective_note_templates(),
                 "note_templates_custom": self.note_templates is not None,
@@ -1749,6 +1766,27 @@ class EinkaufslisteManager:
         if sum(clean.values()) != 100:
             raise ValueError("Die drei Gewichtungen müssen zusammen 100 % ergeben.")
         self.plan_weights = clean
+        self._changed()
+
+    @callback
+    def set_plan_avoid(self, values: Any) -> None:
+        """🚫 Zutaten und Lebensmittel, die bei der Zufallsauswahl ausgeschlossen werden."""
+        if not isinstance(values, list):
+            raise ValueError("Die ausgeschlossenen Lebensmittel müssen als Liste übergeben werden.")
+        self.plan_avoid = list(dict.fromkeys(str(x).strip()[:80] for x in values if str(x).strip()))[:100]
+        self._changed()
+
+    @callback
+    def set_plan_time_limits(self, values: dict[str, Any]) -> None:
+        """⏱️ Maximale Zubereitungszeiten für Termine und Werktage; 0 bedeutet unbegrenzt."""
+        keys = ("appointment", "weekday")
+        try:
+            clean = {key: int(values[key]) for key in keys}
+        except (KeyError, TypeError, ValueError) as err:
+            raise ValueError("Bitte beide Zeitlimits als ganze Minuten eingeben.") from err
+        if any(isinstance(values[key], bool) or not 0 <= clean[key] <= 1440 for key in keys):
+            raise ValueError("Die Zeitlimits müssen zwischen 0 und 1440 Minuten liegen.")
+        self.plan_time_limits = clean
         self._changed()
 
     def _last_planned_plan_reset(self, now: datetime | None = None) -> datetime:

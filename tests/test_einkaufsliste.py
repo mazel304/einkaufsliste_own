@@ -4664,6 +4664,8 @@ async def test_wochenplan_rezepte(hass, setup) -> None:
     assert m.plan_weights == {"recent": 20, "rating": 50, "variety": 30}
     with pytest.raises(ValueError):
         m.set_plan_weights({"recent": 20, "rating": 20, "variety": 20})
+    m.set_plan_avoid(["Erdnüsse", "Laktose", "Erdnüsse"])
+    assert m.plan_avoid == ["Erdnüsse", "Laktose"]
     # Einstellung: Wochentag und an/aus
     m.set_plan_reset(on=False, day=3)
     assert (m.plan_reset_on, m.plan_reset_day) == (False, 3)
