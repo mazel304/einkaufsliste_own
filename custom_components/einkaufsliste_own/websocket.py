@@ -49,6 +49,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_cleanup,
         ws_recipe_add,
         ws_recipe_update,
+        ws_recipe_plan_dates,
         ws_recipe_remove,
         ws_recipe_apply,
         ws_recipe_unapply,
