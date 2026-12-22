@@ -10393,7 +10393,7 @@ ${(() => {
       const grp = (key) => found.filter((x) => !x.r.plan_date && (x.r.plan || "") === key);
       const sec = (title, list, extra = "") => `<h4 class="plansec">${title}</h4>${extra}` + (list.length ? list.map(rowHtml).join("") : `<p class="hint">Noch kein Rezept geplant</p>`);
       const applyBtn = `<div class="btnrow"><button class="btn" type="button" data-act="recipe-plan-apply"><ha-icon icon="mdi:cart-plus"></ha-icon>Alle Zutaten auf die Liste</button></div>`;
-      const dates = dated.map((x) => x.r.plan_date).sort();
+      const dates = dated.map((r) => r.plan_date).sort();
       const anchor = dates.length ? dates[0] : new Date().toISOString().slice(0, 10);
       const [yy, mm, dd] = anchor.split("-").map(Number);
       const monday = new Date(yy, mm - 1, dd);
