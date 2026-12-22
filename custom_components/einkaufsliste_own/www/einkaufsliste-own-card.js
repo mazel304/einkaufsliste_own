@@ -8851,6 +8851,10 @@ ${(() => {
     const d = this._data || {};
     const weights = d.settings?.plan_weights || { recent: 40, rating: 30, variety: 30 };
     const timeLimits = d.settings?.plan_time_limits || { appointment: 30, weekday: 60 };
+    const calendarEntities = Object.values(this._hass?.states || {}).filter((state) => state?.entity_id?.startsWith("calendar."));
+    calendarEntities.sort((a, b) => String(a.attributes?.friendly_name || a.entity_id).localeCompare(String(b.attributes?.friendly_name || b.entity_id), "de-DE"));
+    const savedCalendars = d.settings?.plan_calendars;
+    const selectedCalendars = savedCalendars == null ? new Set(calendarEntities.map((state) => state.entity_id)) : new Set(savedCalendars);
     return `
         <div>
           ${this._swHtml("plan-reset-toggle", d.settings?.plan_reset_on !== false, "Eingeplante Rezepte automatisch zurücksetzen")}
@@ -8867,6 +8871,10 @@ ${(() => {
           <div class="srow"><span class="grow">Mit passendem Abendtermin</span><input id="planTimeAppointment" type="number" min="0" max="1440" step="1" value="${timeLimits.appointment}"><span>Min.</span></div>
           <div class="srow"><span class="grow">Montag bis Freitag ohne Abendtermin</span><input id="planTimeWeekday" type="number" min="0" max="1440" step="1" value="${timeLimits.weekday}"><span>Min.</span></div>
           <div class="btnrow"><button class="btn primary" data-act="plan-time-limits-save"><ha-icon icon="mdi:content-save-outline"></ha-icon>Zeitlimits speichern</button></div>
+          <h4>🗓️ Kalender für die Planung</h4>
+          <p class="hint">Ausgewählte Kalender werden auf Termine geprüft. Beim ersten Öffnen sind alle gefundenen Kalender ausgewählt.</p>
+          ${calendarEntities.length ? calendarEntities.map((state) => `<label style="display:flex;align-items:center;gap:10px;padding:5px 2px"><input type="checkbox" data-plan-calendar="${esc(state.entity_id)}" ${selectedCalendars.has(state.entity_id) ? "checked" : ""}><span>${esc(state.attributes?.friendly_name || state.entity_id)} <small style="opacity:.65">${esc(state.entity_id)}</small></span></label>`).join("") : `<p class="hint">Home Assistant hat keine Kalender gefunden.</p>`}
+          <div class="btnrow"><button class="btn primary" data-act="plan-calendars-save"><ha-icon icon="mdi:content-save-outline"></ha-icon>Kalenderauswahl speichern</button></div>
           <h4>🚫 Allergien und gemiedene Lebensmittel</h4>
           <p class="hint">Kommagetrennt oder je Eintrag eine Zeile. Rezepte, deren Name oder Zutaten einen Eintrag enthalten, werden bei der Zufallsauswahl ausgelassen.</p>
           <textarea id="planAvoid" rows="3" placeholder="z. B. Erdnüsse, Laktose, Koriander" style="width:100%;box-sizing:border-box;font:inherit">${esc((d.settings?.plan_avoid || []).join(", "))}</textarea>
@@ -10165,7 +10173,7 @@ ${(() => {
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px";
-    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><b>Tage ohne geplantes Essen anhaken:</b><div id="randomRecipePlanDays" style="margin:8px 0 14px"></div><p style="opacity:.75">Für Termine, die zwischen 16:00 und 18:30 Uhr enden oder ab 19:00 Uhr beginnen, gilt das Terminlimit aus den Einstellungen. Das gilt auch sonntags. Termine von 13:00 bis 14:00 Uhr und ganztägige Termine zählen nicht als Einschränkung.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
+    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><b>Tage ohne geplantes Essen anhaken:</b><div id="randomRecipePlanDays" style="margin:8px 0 14px"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
     overlay.addEventListener("click", (event) => { if (event.target === overlay) this._closeRandomRecipePlanDialog(); });
     overlay.addEventListener("input", (event) => { if (event.target.matches('[name="startDate"], [name="days"]')) this._updateRandomRecipePlanDays(); });
     this.shadowRoot.append(overlay);
@@ -17020,6 +17028,12 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         }
         this._ws({ type: "einkaufsliste_own/plan_time_limits/set", values })
           .then(() => { this._toast("⏱️ Zeitlimits gespeichert"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
+        break;
+      }
+      case "plan-calendars-save": {
+        const values = [...(this.shadowRoot?.querySelectorAll('[data-plan-calendar]:checked') || [])].map((input) => input.dataset.planCalendar);
+        this._ws({ type: "einkaufsliste_own/plan_calendars/set", values })
+          .then(() => { this._toast(values.length ? `🗓️ ${values.length} Kalender gespeichert` : "🗓️ Kein Kalender für die Planung ausgewählt"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
         break;
       }
       case "plan-avoid-save": {

@@ -666,6 +666,7 @@ class EinkaufslisteManager:
         self.plan_weights: dict[str, int] = {"recent": 40, "rating": 30, "variety": 30}
         self.plan_avoid: list[str] = []
         self.plan_time_limits: dict[str, int] = {"appointment": 30, "weekday": 60}
+        self.plan_calendars: list[str] | None = None  # None = alle gefundenen Kalender
         self.labels: bool = False  # 🏷️ Text unter den Icons an/aus – gilt für alle Karten und Handys
         self.privacy: bool = False  # 🔒 Datenschutz an = keine Kamera, keine Fotos, kein Barcode-Scanner (für alle Geräte)
         self.spend: bool = False  # 🧾 Einkaufs-Protokoll an/aus (standardmäßig aus) – gilt für alle
@@ -932,6 +933,12 @@ class EinkaufslisteManager:
                     self.plan_time_limits = limits
             except (TypeError, ValueError):
                 pass
+        raw_calendars = data.get("plan_calendars")
+        if isinstance(raw_calendars, list):
+            self.plan_calendars = list(dict.fromkeys(
+                str(entity_id).strip() for entity_id in raw_calendars
+                if isinstance(entity_id, str) and re.fullmatch(r"calendar\.[a-z0-9_]+", entity_id.strip())
+            ))[:100]
         self.timers = [t for t in (data.get("timers") or []) if isinstance(t, dict) and t.get("id") and t.get("end")]
         self.labels = bool(data.get("labels", False))
         nt = data.get("note_templates")
@@ -1059,6 +1066,7 @@ class EinkaufslisteManager:
             "plan_weights": self.plan_weights,
             "plan_avoid": self.plan_avoid,
             "plan_time_limits": self.plan_time_limits,
+            "plan_calendars": self.plan_calendars,
             "timers": self.timers,
             "labels": self.labels,
             "note_templates": self.note_templates,
@@ -1187,6 +1195,7 @@ class EinkaufslisteManager:
                 "plan_weights": self.plan_weights,
                 "plan_avoid": self.plan_avoid,
                 "plan_time_limits": self.plan_time_limits,
+                "plan_calendars": self.plan_calendars,
                 "labels": self.labels,
                 "note_templates": self.effective_note_templates(),
                 "note_templates_custom": self.note_templates is not None,
@@ -1787,6 +1796,22 @@ class EinkaufslisteManager:
         if any(isinstance(values[key], bool) or not 0 <= clean[key] <= 1440 for key in keys):
             raise ValueError("Die Zeitlimits müssen zwischen 0 und 1440 Minuten liegen.")
         self.plan_time_limits = clean
+        self._changed()
+
+    @callback
+    def set_plan_calendars(self, values: Any) -> None:
+        """🗓️ Für die automatische Essensplanung berücksichtigte Kalender."""
+        if not isinstance(values, list):
+            raise ValueError("Die Kalenderauswahl muss als Liste übergeben werden.")
+        clean = list(dict.fromkeys(
+            str(entity_id).strip() for entity_id in values
+            if isinstance(entity_id, str) and re.fullmatch(r"calendar\.[a-z0-9_]+", entity_id.strip())
+        ))
+        if len(clean) != len([value for value in values if isinstance(value, str)]):
+            raise ValueError("Die Kalenderauswahl enthält eine ungültige Kalender-ID.")
+        if len(clean) > 100:
+            raise ValueError("Es können höchstens 100 Kalender ausgewählt werden.")
+        self.plan_calendars = clean
         self._changed()
 
     def _last_planned_plan_reset(self, now: datetime | None = None) -> datetime:

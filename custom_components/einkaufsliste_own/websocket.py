@@ -95,6 +95,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_plan_weights,
         ws_plan_avoid,
         ws_plan_time_limits,
+        ws_plan_calendars,
         ws_timer_start,
         ws_timer_cancel,
         ws_cook_set,
@@ -657,7 +658,18 @@ async def ws_plan_calendar_events(hass, connection, msg):
         connection.send_error(msg["id"], "invalid", str(err))
         return
 
-    calendars = sorted(state.entity_id for state in hass.states.async_all("calendar"))
+    from homeassistant.helpers import entity_registry as er
+
+    manager = _manager(hass)
+    selected = None if manager is None else manager.plan_calendars
+    registry = er.async_get(hass)
+    calendars = sorted(
+        entry.entity_id for entry in er.async_entries_for_domain(registry, "calendar")
+        if (selected is None or entry.entity_id in selected)
+        and not entry.disabled_by
+        and (state := hass.states.get(entry.entity_id)) is not None
+        and state.state not in ("unavailable", "unknown")
+    )
     if not calendars:
         connection.send_result(msg["id"], {"busy_dates": [], "calendars": []})
         return
@@ -668,12 +680,18 @@ async def ws_plan_calendar_events(hass, connection, msg):
     start = datetime.combine(start_day, time.min).astimezone()
     end = datetime.combine(end_day + timedelta(days=1), time.min).astimezone()
     busy_dates: set[str] = set()
+    successful = 0
     for calendar_id in calendars:
-        response = await hass.services.async_call(
-            "calendar", "get_events",
-            {"entity_id": calendar_id, "start_date_time": start, "end_date_time": end},
-            blocking=True, return_response=True,
-        )
+        try:
+            response = await hass.services.async_call(
+                "calendar", "get_events",
+                {"entity_id": calendar_id, "start_date_time": start, "end_date_time": end},
+                blocking=True, return_response=True,
+            )
+            successful += 1
+        except Exception as err:  # noqa: BLE001 – einzelne defekte Kalender nicht die ganze Planung blockieren
+            _LOGGER.warning("Kalender %s konnte für die Rezeptplanung nicht gelesen werden: %s", calendar_id, err)
+            continue
         for event in ((response or {}).get(calendar_id) or {}).get("events", []):
             event_start = str(event.get("start") or "")
             event_end = str(event.get("end") or "")
@@ -687,6 +705,9 @@ async def ws_plan_calendar_events(hass, connection, msg):
             starts_late = start_time >= "19:00"
             if ends_before_dinner or starts_late:
                 busy_dates.add(event_start[:10])
+    if calendars and not successful:
+        connection.send_error(msg["id"], "calendar_unavailable", "Keiner der aktiven Home-Assistant-Kalender konnte gelesen werden.")
+        return
     connection.send_result(msg["id"], {"busy_dates": sorted(busy_dates), "calendars": calendars})
 
 
@@ -1095,6 +1116,19 @@ def ws_plan_avoid(hass, connection, msg):
 @callback
 def ws_plan_time_limits(hass, connection, msg):
     _run(hass, connection, msg, lambda m: m.set_plan_time_limits(msg["values"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsliste_own/plan_calendars/set",
+        vol.Required("values"): vol.All(
+            [vol.All(str, vol.Match(r"calendar\.[a-z0-9_]+"))], vol.Length(max=100)
+        ),
+    }
+)
+@callback
+def ws_plan_calendars(hass, connection, msg):
+    _run(hass, connection, msg, lambda m: m.set_plan_calendars(msg["values"]))
 
 
 @websocket_api.websocket_command(
