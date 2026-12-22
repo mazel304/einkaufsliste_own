@@ -91,6 +91,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mail_import,
         ws_mascot,
         ws_plan_reset,
+        ws_plan_weights,
         ws_timer_start,
         ws_timer_cancel,
         ws_cook_set,
@@ -997,6 +998,21 @@ def ws_view_set(hass, connection, msg):
 @callback
 def ws_plan_reset(hass, connection, msg):
     _run(hass, connection, msg, lambda m: m.set_plan_reset(msg.get("on"), msg.get("day")))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsliste_own/plan_weights/set",
+        vol.Required("weights"): vol.Schema({
+            vol.Required("recent"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+            vol.Required("rating"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+            vol.Required("variety"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+        }),
+    }
+)
+@callback
+def ws_plan_weights(hass, connection, msg):
+    _run(hass, connection, msg, lambda m: m.set_plan_weights(msg["weights"]))
 
 
 @websocket_api.websocket_command(

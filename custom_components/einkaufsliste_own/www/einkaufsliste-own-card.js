@@ -8849,11 +8849,18 @@ ${(() => {
   // 📅 Wochenplan-Einstellung (eigener Kasten in ⚙️ → Rezepte)
   _planSetHtml() {
     const d = this._data || {};
+    const weights = d.settings?.plan_weights || { recent: 40, rating: 30, variety: 30 };
     return `
         <div>
           ${this._swHtml("plan-reset-toggle", d.settings?.plan_reset_on !== false, "Eingeplante Rezepte automatisch zurücksetzen")}
           ${d.settings?.plan_reset_on === false ? "" : `<div class="srow"><ha-icon class="prev" icon="mdi:calendar-week"></ha-icon><select class="grow" id="planDaySel" title="Zurücksetzen am">${WD_LONG.map((w, i) => `<option value="${i}" ${i === (d.settings?.plan_reset_day ?? 0) ? "selected" : ""}>${w}</option>`).join("")}</select></div>
-          <p class="hint">Jeden ${WD_LONG[d.settings?.plan_reset_day ?? 0]} um 03:30 Uhr gehen alle „📅 Diese Woche“-Rezepte zurück auf „nichts“. 💭 Essenswünsche bleiben stehen. Gilt für alle.</p>`}
+          <p class="hint">Jeden ${WD_LONG[d.settings?.plan_reset_day ?? 0]} um 03:30 Uhr gehen alte „Diese Woche“-Markierungen zurück. Datumspläne bleiben bestehen. 💭 Essenswünsche bleiben stehen. Gilt für alle.</p>`}
+          <h4>⚖️ Gewichtung der Zufallsauswahl</h4>
+          <p class="hint">Die Werte müssen zusammen 100 % ergeben. „Zuletzt geplant“ bevorzugt länger nicht eingeplante Rezepte; „Bewertung“ bevorzugt höhere Sterne; „Vielfalt“ bevorzugt Gruppen, die im aktuellen Plan noch selten sind.</p>
+          <div class="srow"><span class="grow">Zuletzt geplant</span><input id="planWeightRecent" type="number" min="0" max="100" step="1" value="${weights.recent}"><span>%</span></div>
+          <div class="srow"><span class="grow">Rezeptbewertung</span><input id="planWeightRating" type="number" min="0" max="100" step="1" value="${weights.rating}"><span>%</span></div>
+          <div class="srow"><span class="grow">Vielfalt</span><input id="planWeightVariety" type="number" min="0" max="100" step="1" value="${weights.variety}"><span>%</span></div>
+          <div class="btnrow"><button class="btn primary" data-act="plan-weights-save"><ha-icon icon="mdi:content-save-outline"></ha-icon>Gewichtung speichern</button></div>
         </div>`;
   }
 
@@ -10404,8 +10411,9 @@ ${(() => {
       for (let day = new Date(monday); day <= end; day.setDate(day.getDate() + 1)) {
         const key = toKey(day);
         const rows = found.filter((x) => x.r.plan_date === key || (x.r.plan === "week" && !x.r.plan_date && key === toKey(new Date())));
-        html.push(sec(`📅 ${day.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}`, rows, rows.length ? applyBtn : ""));
+        html.push(sec(`📅 ${day.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}`, rows));
       }
+      if (weekN > 0) html.push(applyBtn);
       html.push(sec(`💭 Essenswünsche (${wishN})`, grp("wish")));
       html.push(sec("🍽️ Alle Rezepte", grp("")));
     } else {
@@ -16898,12 +16906,31 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         if (!planDates.length) { this._toast("Alle Tage sind abgewählt – bitte mindestens einen Tag auswählen"); break; }
         const candidates = (this._data.recipes || []).filter((r) => !r.plan_date);
         if (!candidates.length) { this._closeRandomRecipePlanDialog(); this._toast("Alle Rezepte sind bereits eingeplant"); break; }
-        // Fisher-Yates: pro Tag ein zufälliges, noch nicht datiertes Rezept.
-        for (let i = candidates.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        const weights = this._data.settings?.plan_weights || { recent: 40, rating: 30, variety: 30 };
+        const groupOf = (r) => {
+          if (r.group) return r.group;
+          const text = `${r.name || ""} ${(r.items || []).map((i) => i.name || "").join(" ")}`.toLocaleLowerCase("de-DE");
+          const rules = [["fisch", /lachs|fisch|thunfisch|forelle|garnele|shrimp/], ["gefluegel", /hähn|huhn|pute|truthahn/], ["fleisch", /fleisch|rind|schwein|hack|schnitzel|wurst/], ["nudeln", /nudel|pasta|spaghetti|reis/], ["kartoffeln", /kartoffel|gnocchi/], ["suppen", /suppe|eintopf|brühe/], ["vegetarisch", /vegetar|vegan|gemüse|linsen|bohnen/]];
+          return rules.find(([, rx]) => rx.test(text))?.[0] || "sonstiges";
+        };
+        const selected = [], groupCounts = new Map(), pool = [...candidates];
+        for (const r of (this._data.recipes || []).filter((x) => x.plan_date)) groupCounts.set(groupOf(r), (groupCounts.get(groupOf(r)) || 0) + 1);
+        for (const date of planDates) {
+          if (!pool.length) break;
+          const scores = pool.map((r) => {
+            const last = Date.parse(`${r.last_planned_at || ""}T12:00:00`);
+            const age = Number.isFinite(last) ? Math.min(1, Math.max(0, (Date.now() - last) / (60 * 86400000))) : 1;
+            const stars = Math.max(0, Math.min(5, Number(r.stars) || 0)) / 5;
+            const diversity = 1 / (1 + (groupCounts.get(groupOf(r)) || 0));
+            return (weights.recent / 100) * age + (weights.rating / 100) * stars + (weights.variety / 100) * diversity;
+          });
+          const total = scores.reduce((a, b) => a + b, 0) || pool.length;
+          let roll = Math.random() * total, index = pool.length - 1;
+          for (let i = 0; i < scores.length; i++) { roll -= scores[i]; if (roll <= 0) { index = i; break; } }
+          const [rec] = pool.splice(index, 1);
+          selected.push(rec);
+          groupCounts.set(groupOf(rec), (groupCounts.get(groupOf(rec)) || 0) + 1);
         }
-        const selected = candidates.slice(0, Math.min(planDates.length, candidates.length));
         this._closeRandomRecipePlanDialog();
         try {
           const assignments = selected.map((rec, i) => ({ recipe_id: rec.id, date: planDates[i] }));
@@ -16931,6 +16958,19 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         this._ws({ type: "einkaufsliste_own/plan_reset/set", on: this._data.settings?.plan_reset_on === false })
           .then(() => setTimeout(() => this._renderSettings(), 150)).catch(() => {});
         break;
+      case "plan-weights-save": {
+        const weights = {
+          recent: Number(this.$("planWeightRecent")?.value),
+          rating: Number(this.$("planWeightRating")?.value),
+          variety: Number(this.$("planWeightVariety")?.value),
+        };
+        if (Object.values(weights).some((n) => !Number.isInteger(n) || n < 0 || n > 100) || Object.values(weights).reduce((a, b) => a + b, 0) !== 100) {
+          this._toast("Bitte drei ganze Prozentwerte eingeben, die zusammen 100 ergeben."); break;
+        }
+        this._ws({ type: "einkaufsliste_own/plan_weights/set", weights })
+          .then(() => { this._toast("⚖️ Gewichtung gespeichert"); setTimeout(() => this._renderSettings(), 150); }).catch(() => {});
+        break;
+      }
       case "mascot-toggle":
         this._ws({ type: "einkaufsliste_own/mascot/set", on: !this._data.settings?.mascot })
           .then(() => setTimeout(() => this._renderSettings(), 150)).catch(() => {});

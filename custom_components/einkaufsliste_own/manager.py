@@ -663,6 +663,7 @@ class EinkaufslisteManager:
         self.plan_reset_on: bool = True  # 📅 Wochenplan: eingeplante Rezepte am Wochentag automatisch zurücksetzen
         self.plan_reset_day: int = 0  # 0 = Montag … 6 = Sonntag (Uhrzeit fest 03:30)
         self.plan_last_reset: str | None = None
+        self.plan_weights: dict[str, int] = {"recent": 40, "rating": 30, "variety": 30}
         self.labels: bool = False  # 🏷️ Text unter den Icons an/aus – gilt für alle Karten und Handys
         self.privacy: bool = False  # 🔒 Datenschutz an = keine Kamera, keine Fotos, kein Barcode-Scanner (für alle Geräte)
         self.spend: bool = False  # 🧾 Einkaufs-Protokoll an/aus (standardmäßig aus) – gilt für alle
@@ -910,6 +911,14 @@ class EinkaufslisteManager:
         pd = data.get("plan_reset_day", 0)
         self.plan_reset_day = pd if isinstance(pd, int) and not isinstance(pd, bool) and 0 <= pd <= 6 else 0
         self.plan_last_reset = data.get("plan_last_reset")
+        raw_weights = data.get("plan_weights")
+        if isinstance(raw_weights, dict):
+            try:
+                weights = {k: int(raw_weights.get(k, 0)) for k in ("recent", "rating", "variety")}
+                if all(0 <= v <= 100 for v in weights.values()) and sum(weights.values()) == 100:
+                    self.plan_weights = weights
+            except (TypeError, ValueError):
+                pass
         self.timers = [t for t in (data.get("timers") or []) if isinstance(t, dict) and t.get("id") and t.get("end")]
         self.labels = bool(data.get("labels", False))
         nt = data.get("note_templates")
@@ -1034,6 +1043,7 @@ class EinkaufslisteManager:
             "plan_reset_on": self.plan_reset_on,
             "plan_reset_day": self.plan_reset_day,
             "plan_last_reset": self.plan_last_reset,
+            "plan_weights": self.plan_weights,
             "timers": self.timers,
             "labels": self.labels,
             "note_templates": self.note_templates,
@@ -1159,6 +1169,7 @@ class EinkaufslisteManager:
                 "mascot": self.mascot,
                 "plan_reset_on": self.plan_reset_on,
                 "plan_reset_day": self.plan_reset_day,
+                "plan_weights": self.plan_weights,
                 "labels": self.labels,
                 "note_templates": self.effective_note_templates(),
                 "note_templates_custom": self.note_templates is not None,
@@ -1724,6 +1735,20 @@ class EinkaufslisteManager:
         if on is not None:
             self.plan_reset_on = bool(on)
         self._schedule_plan_reset()
+        self._changed()
+
+    @callback
+    def set_plan_weights(self, weights: dict[str, Any]) -> None:
+        """⚖️ Gewichtung der Zufallsauswahl muss zusammen 100 Prozent ergeben."""
+        try:
+            clean = {k: int(weights[k]) for k in ("recent", "rating", "variety")}
+        except (KeyError, TypeError, ValueError) as err:
+            raise ValueError("Bitte alle drei Prozentwerte eingeben.") from err
+        if any(isinstance(weights[k], bool) or not 0 <= clean[k] <= 100 for k in clean):
+            raise ValueError("Jeder Prozentwert muss zwischen 0 und 100 liegen.")
+        if sum(clean.values()) != 100:
+            raise ValueError("Die drei Gewichtungen müssen zusammen 100 % ergeben.")
+        self.plan_weights = clean
         self._changed()
 
     def _last_planned_plan_reset(self, now: datetime | None = None) -> datetime:
@@ -5374,6 +5399,7 @@ class EinkaufslisteManager:
         for recipe, plan_date in checked:
             recipe["plan"] = ""
             recipe["plan_date"] = plan_date
+            recipe["last_planned_at"] = dt_util.now().date().isoformat()
         self._changed()
         return len(checked)
 
