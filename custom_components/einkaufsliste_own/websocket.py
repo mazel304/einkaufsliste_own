@@ -212,7 +212,7 @@ def _run(
         ):
             result = func(manager)
     except ValueError as err:
-        connection.send_error(msg["id"], "invalid", str(err))
+        connection.send_result(msg["id"], {"error": str(err)})
         return
     except Exception as err:  # noqa: BLE001 – etwas ging technisch schief: ins Fehler-Protokoll, die Karte bekommt eine Meldung
         _LOGGER.error("Befehl %s ging schief", msg.get("type"), exc_info=True)
@@ -647,18 +647,25 @@ def ws_recipe_plan_dates(hass, connection, msg):
 @websocket_api.async_response
 async def ws_plan_calendar_events(hass, connection, msg):
     """📅 Termintage im Planungszeitraum aus allen Kalendern ermitteln."""
+    try:
+        result = await _get_plan_calendar_events(hass, msg)
+    except Exception as err:  # noqa: BLE001 – nach außen eine lesbare Diagnose statt WebSocket-„Unknown error“
+        _LOGGER.exception("Kalendertermine für die Rezeptplanung konnten nicht ermittelt werden")
+        result = {"error": f"Kalenderabfrage fehlgeschlagen ({type(err).__name__}): {err}"}
+    connection.send_result(msg["id"], result)
+
+
+async def _get_plan_calendar_events(hass, msg):
     from datetime import date, datetime, time, timedelta
+    from homeassistant.helpers import entity_registry as er
 
     try:
         start_day = date.fromisoformat(msg["start_date"])
         end_day = date.fromisoformat(msg["end_date"])
         if end_day < start_day or (end_day - start_day).days > 31:
-            raise ValueError("Der Kalenderzeitraum ist ungültig.")
+            return {"error": "Der Kalenderzeitraum ist ungültig."}
     except ValueError as err:
-        connection.send_error(msg["id"], "invalid", str(err))
-        return
-
-    from homeassistant.helpers import entity_registry as er
+        return {"error": f"Ungültiges Kalenderdatum: {err}"}
 
     manager = _manager(hass)
     selected = None if manager is None else manager.plan_calendars
@@ -671,16 +678,15 @@ async def ws_plan_calendar_events(hass, connection, msg):
         and state.state not in ("unavailable", "unknown")
     )
     if not calendars:
-        connection.send_result(msg["id"], {"busy_dates": [], "calendars": []})
-        return
+        return {"busy_dates": [], "calendars": []}
     if not hass.services.has_service("calendar", "get_events"):
-        connection.send_error(msg["id"], "calendar_unavailable", "Der Home-Assistant-Kalenderdienst ist nicht verfügbar.")
-        return
+        return {"error": "Der Home-Assistant-Kalenderdienst ist nicht verfügbar."}
 
     start = datetime.combine(start_day, time.min).astimezone()
     end = datetime.combine(end_day + timedelta(days=1), time.min).astimezone()
     busy_dates: set[str] = set()
     successful = 0
+    failed: list[str] = []
     for calendar_id in calendars:
         try:
             response = await hass.services.async_call(
@@ -689,26 +695,23 @@ async def ws_plan_calendar_events(hass, connection, msg):
                 blocking=True, return_response=True,
             )
             successful += 1
+            for event in ((response or {}).get(calendar_id) or {}).get("events", []):
+                event_start = str(event.get("start") or "")
+                event_end = str(event.get("end") or "")
+                if "T" not in event_start or "T" not in event_end:
+                    continue
+                start_time = event_start.split("T", 1)[1][:5]
+                end_time = event_end.split("T", 1)[1][:5]
+                ends_before_dinner = event_start[:10] == event_end[:10] and "16:00" <= end_time <= "18:30"
+                starts_late = start_time >= "19:00"
+                if ends_before_dinner or starts_late:
+                    busy_dates.add(event_start[:10])
         except Exception as err:  # noqa: BLE001 – einzelne defekte Kalender nicht die ganze Planung blockieren
             _LOGGER.warning("Kalender %s konnte für die Rezeptplanung nicht gelesen werden: %s", calendar_id, err)
-            continue
-        for event in ((response or {}).get(calendar_id) or {}).get("events", []):
-            event_start = str(event.get("start") or "")
-            event_end = str(event.get("end") or "")
-            # Nur abends relevante, zeitgebundene Termine beeinflussen die
-            # Auswahl. 13–14 Uhr bleibt für das Abendessen ohne Bedeutung.
-            if "T" not in event_start or "T" not in event_end:
-                continue
-            start_time = event_start.split("T", 1)[1][:5]
-            end_time = event_end.split("T", 1)[1][:5]
-            ends_before_dinner = event_start[:10] == event_end[:10] and "16:00" <= end_time <= "18:30"
-            starts_late = start_time >= "19:00"
-            if ends_before_dinner or starts_late:
-                busy_dates.add(event_start[:10])
+            failed.append(calendar_id)
     if calendars and not successful:
-        connection.send_error(msg["id"], "calendar_unavailable", "Keiner der aktiven Home-Assistant-Kalender konnte gelesen werden.")
-        return
-    connection.send_result(msg["id"], {"busy_dates": sorted(busy_dates), "calendars": calendars})
+        return {"error": "Keiner der ausgewählten Kalender konnte gelesen werden: " + ", ".join(failed[:5])}
+    return {"busy_dates": sorted(busy_dates), "calendars": calendars, "failed_calendars": failed}
 
 
 @websocket_api.websocket_command(

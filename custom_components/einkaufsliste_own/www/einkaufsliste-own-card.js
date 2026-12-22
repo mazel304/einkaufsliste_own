@@ -16928,7 +16928,9 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           endDate.setDate(endDate.getDate() + days - 1);
           const endKey = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
           const calendarData = await this._ws({ type: "einkaufsliste_own/plan/calendar_events", start_date: startDate, end_date: endKey });
+          if (calendarData?.error) throw new Error(calendarData.error);
           busyDates = new Set(calendarData?.busy_dates || []);
+          if (calendarData?.failed_calendars?.length) this._toast(`Einige Kalender konnten nicht gelesen werden: ${calendarData.failed_calendars.join(", ")}`);
         } catch (err) {
           this._toast(`Kalendertermine konnten nicht gelesen werden: ${String(err?.message || err || "unbekannter Fehler").slice(0, 150)}`);
           break;
