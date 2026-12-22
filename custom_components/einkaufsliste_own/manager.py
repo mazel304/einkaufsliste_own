@@ -270,6 +270,15 @@ def _plan(value: Any) -> str:
     return value if value in ("wish", "week") else ""
 
 
+def _plan_date(value: Any) -> str:
+    """Geplantes Rezeptdatum im ISO-Format (YYYY-MM-DD), leer wenn nicht geplant."""
+    value = str(value or "")
+    try:
+        return date.fromisoformat(value).isoformat() if len(value) == 10 else ""
+    except ValueError:
+        return ""
+
+
 def recipe_step_photo_key(recipe_id: str, step: int) -> str:
     """📷 Foto zu einem Kochschritt (0 = erster Schritt): liegt bei den Produkt-Fotos, Schlüssel „rezept#<id>#s<n>“."""
     return f"rezept#{recipe_id}#s{int(step)}".lower()
@@ -861,6 +870,7 @@ class EinkaufslisteManager:
             recipe.setdefault("servings_unit", "persons")
             recipe.setdefault("group", None)
             recipe["plan"] = _plan(recipe.get("plan"))
+            recipe["plan_date"] = _plan_date(recipe.get("plan_date"))
             for entry in recipe.get("items", []):
                 entry["note"] = _note(entry.get("note"))
                 new_qty = norm_qty(entry.get("quantity"))
@@ -5129,6 +5139,7 @@ class EinkaufslisteManager:
             "servings_unit": _servings_unit(servings_unit),
             "group": self._group(group),
             "plan": "",
+            "plan_date": "",
         }
         src = _clean_source(source)
         if src:  # 🔗 Woher das Rezept kommt (Link) – für „Original öffnen“
@@ -5306,6 +5317,8 @@ class EinkaufslisteManager:
             recipe["group"] = self._group(fields["group"])
         if "plan" in fields:
             recipe["plan"] = _plan(fields["plan"])
+        if "plan_date" in fields:
+            recipe["plan_date"] = _plan_date(fields["plan_date"])
         if "cook_note" in fields:  # 📝 Notiz fürs nächste Mal (nach dem Kochen), leer = weg
             note = re.sub(r"\s+", " ", str(fields["cook_note"] or "")).strip()[:300]
             if note:

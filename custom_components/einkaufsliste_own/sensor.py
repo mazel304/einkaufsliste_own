@@ -424,7 +424,7 @@ class RezepteSensor(_Base):
         names = {
             str(r.get("name") or "").strip()
             for r in self._m.recipes
-            if not only_week or r.get("plan") == "week"
+            if not only_week or r.get("plan") == "week" or bool(r.get("plan_date"))
         }
         return sorted((n for n in names if n), key=str.casefold)
 

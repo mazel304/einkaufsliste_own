@@ -10148,10 +10148,29 @@ ${(() => {
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px";
-    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><p style="opacity:.75">Es werden bis zu so viele zufällige Rezepte ausgewählt. Das Startdatum wird für die Planung aktuell noch nicht verwendet.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
+    overlay.innerHTML = `<div style="background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 8px 32px #0005"><h2 style="margin:0 0 16px">🎲 Rezepte zufällig planen</h2><label style="display:block;margin:12px 0">Startdatum<input name="startDate" type="date" value="${today}" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><label style="display:block;margin:12px 0">Anzahl Tage<input name="days" type="number" min="1" max="31" step="1" value="7" inputmode="numeric" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font:inherit"></label><b>Tage ohne geplantes Essen anhaken:</b><div id="randomRecipePlanDays" style="margin:8px 0 14px"></div><p style="opacity:.75">Für jeden nicht angehakten Tag wird ein zufälliges Rezept ausgewählt.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="recipe-plan-random-cancel">Abbrechen</button><button class="btn primary" data-act="recipe-plan-random-confirm">Planen</button></div></div>`;
     overlay.addEventListener("click", (event) => { if (event.target === overlay) this._closeRandomRecipePlanDialog(); });
+    overlay.addEventListener("input", (event) => { if (event.target.matches('[name="startDate"], [name="days"]')) this._updateRandomRecipePlanDays(); });
     this.shadowRoot.append(overlay);
+    this._updateRandomRecipePlanDays();
     overlay.querySelector('[name="days"]')?.focus();
+  }
+
+  _updateRandomRecipePlanDays() {
+    const dialog = this.shadowRoot?.querySelector("#randomRecipePlanDialog");
+    const list = dialog?.querySelector("#randomRecipePlanDays");
+    if (!list) return;
+    const previous = new Map([...list.querySelectorAll("input[type=checkbox]")].map((x) => [x.value, x.checked]));
+    const [y, m, d] = (dialog.querySelector('[name="startDate"]')?.value || "").split("-").map(Number);
+    const count = Number(dialog.querySelector('[name="days"]')?.value);
+    if (!y || !m || !d || !Number.isInteger(count) || count < 1 || count > 31) { list.innerHTML = `<p class="hint">Startdatum und 1 bis 31 Tage eingeben.</p>`; return; }
+    const start = new Date(y, m - 1, d);
+    list.innerHTML = Array.from({ length: count }, (_, i) => {
+      const day = new Date(start); day.setDate(day.getDate() + i);
+      const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+      const label = day.toLocaleDateString("de-DE", { weekday: "short", day: "numeric" }).replace(/\./g, "");
+      return `<label style="display:flex;align-items:center;gap:10px;padding:5px 2px"><input type="checkbox" data-skip-day value="${key}" ${previous.get(key) ? "checked" : ""}><span>${esc(label)}.</span></label>`;
+    }).join("");
   }
 
   _closeRandomRecipePlanDialog() {
@@ -10347,7 +10366,7 @@ ${(() => {
       const sub = fuzzy ? "🤓 Meintest du das?"
         : via ? `🥕 enthält ${this._markHit(via, q)}`
         : ""; // nur bei der Suche: warum gefunden
-      const pl = PL[r.plan || ""];
+      const pl = r.plan_date ? ["mdi:calendar-check", new Date(`${r.plan_date}T12:00:00`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "short" }), "📅"] : PL[r.plan || ""];
       const planOn = this._viewPrefs().plan !== false; // 👁️ Meine Ansicht: Essensplan abschaltbar
       return `
         <div class="recipe rv ${this._knMarked === r.id ? "marked" : ""}${this._cookNowFor(r) ? " cooking" : ""}" tabindex="0" data-id="${r.id}" style="--rc:${esc(this._rgroup(r.group)?.color || SET_COLORS.recipes)}">
@@ -10367,13 +10386,26 @@ ${(() => {
         </div>${this._pickRecipe === r.id ? this._pickHtml(r) : ""}`;
     };
     // 📅 Essensplan: oben „Diese Woche“, dann „Wünsche“, dann der Rest (nur wenn überhaupt etwas geplant ist)
-    const weekN = (this._data.recipes || []).filter((r) => r.plan === "week").length;
+    const dated = (this._data.recipes || []).filter((r) => r.plan_date);
+    const weekN = dated.length + (this._data.recipes || []).filter((r) => r.plan === "week" && !r.plan_date).length;
     const wishN = (this._data.recipes || []).filter((r) => r.plan === "wish").length;
-    if (weekN + wishN > 0 && !q && this._viewPrefs().plan !== false) {
-      const grp = (key) => found.filter((x) => (x.r.plan || "") === key);
-      const sec = (title, list, extra = "") => list.length ? `<h4 class="plansec">${title}</h4>${extra}` + list.map(rowHtml).join("") : "";
+    if (!q && this._viewPrefs().plan !== false) {
+      const grp = (key) => found.filter((x) => !x.r.plan_date && (x.r.plan || "") === key);
+      const sec = (title, list, extra = "") => `<h4 class="plansec">${title}</h4>${extra}` + (list.length ? list.map(rowHtml).join("") : `<p class="hint">Noch kein Rezept geplant</p>`);
       const applyBtn = `<div class="btnrow"><button class="btn" type="button" data-act="recipe-plan-apply"><ha-icon icon="mdi:cart-plus"></ha-icon>Alle Zutaten auf die Liste</button></div>`;
-      html.push(sec(`📅 Diese Woche (${weekN})`, grp("week"), applyBtn));
+      const dates = dated.map((x) => x.r.plan_date).sort();
+      const anchor = dates.length ? dates[0] : new Date().toISOString().slice(0, 10);
+      const [yy, mm, dd] = anchor.split("-").map(Number);
+      const monday = new Date(yy, mm - 1, dd);
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      const end = new Date(monday); end.setDate(end.getDate() + 6);
+      if (dates.length) { const [ey, em, ed] = dates[dates.length - 1].split("-").map(Number); const maxDate = new Date(ey, em - 1, ed); if (maxDate > end) end.setTime(maxDate.getTime()); }
+      const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      for (let day = new Date(monday); day <= end; day.setDate(day.getDate() + 1)) {
+        const key = toKey(day);
+        const rows = found.filter((x) => x.r.plan_date === key || (x.r.plan === "week" && !x.r.plan_date && key === toKey(new Date())));
+        html.push(sec(`📅 ${day.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}`, rows, rows.length ? applyBtn : ""));
+      }
       html.push(sec(`💭 Essenswünsche (${wishN})`, grp("wish")));
       html.push(sec("🍽️ Alle Rezepte", grp("")));
     } else {
@@ -16841,9 +16873,9 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
       case "recipe-plan": { // 📅 antippen: nichts → 💭 Wunsch → 📅 Diese Woche → nichts
         const rec = this._recipe(el.closest(".rtools")?.dataset.id);
         if (!rec) break;
-        const next = !rec.plan ? "wish" : rec.plan === "wish" ? "week" : "";
-        this._ws({ type: "einkaufsliste_own/recipe/update", recipe_id: rec.id, plan: next })
-          .then(() => { rec.plan = next; this._toast(next === "week" ? "📅 Diese Woche eingeplant" : next === "wish" ? "💭 Als Essenswunsch gemerkt" : "Aus dem Essensplan genommen"); this._renderRecipeList(); }).catch(() => {});
+        const next = rec.plan_date || rec.plan === "week" ? "" : rec.plan === "wish" ? "" : "wish";
+        this._ws({ type: "einkaufsliste_own/recipe/update", recipe_id: rec.id, plan: next, plan_date: "" })
+          .then(() => { rec.plan = next; rec.plan_date = ""; this._toast(next === "wish" ? "💭 Als Essenswunsch gemerkt" : "Aus dem Essensplan genommen"); this._renderRecipeList(); }).catch(() => {});
         break;
       }
       case "recipe-plan-random": { // 🎲 Dialog für zufällige Rezeptplanung öffnen
@@ -16862,23 +16894,27 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
           this._toast("Bitte Startdatum und eine Anzahl von 1 bis 31 Tagen eingeben");
           break;
         }
-        const candidates = (this._data.recipes || []).filter((r) => r.plan !== "week");
+        const planDates = [...(dialog?.querySelectorAll('[data-skip-day]:not(:checked)') || [])].map((x) => x.value);
+        if (!planDates.length) { this._toast("Alle Tage sind abgewählt – bitte mindestens einen Tag auswählen"); break; }
+        const candidates = (this._data.recipes || []).filter((r) => !r.plan_date);
         if (!candidates.length) { this._closeRandomRecipePlanDialog(); this._toast("Alle Rezepte sind bereits eingeplant"); break; }
-        // Fisher-Yates: bestehende Wochenpläne bleiben erhalten, Wünsche werden bei Auswahl zu „Diese Woche“.
+        // Fisher-Yates: pro Tag ein zufälliges, noch nicht datiertes Rezept.
         for (let i = candidates.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
         }
-        const selected = candidates.slice(0, Math.min(days, candidates.length));
+        const selected = candidates.slice(0, Math.min(planDates.length, candidates.length));
         this._closeRandomRecipePlanDialog();
         let updated = 0;
         try {
-          for (const rec of selected) {
-            await this._ws({ type: "einkaufsliste_own/recipe/update", recipe_id: rec.id, plan: "week" });
-            rec.plan = "week";
+          for (let i = 0; i < selected.length; i++) {
+            const rec = selected[i];
+            const planDate = planDates[i];
+            await this._ws({ type: "einkaufsliste_own/recipe/update", recipe_id: rec.id, plan: "", plan_date: planDate });
+            rec.plan = ""; rec.plan_date = planDate;
             updated++;
           }
-          this._toast(`🎲 ${updated} ${updated === 1 ? "Rezept" : "Rezepte"} zufällig ab ${new Date(`${startDate}T12:00:00`).toLocaleDateString("de-DE")} eingeplant`);
+          this._toast(`🎲 ${updated} ${updated === 1 ? "Rezept" : "Rezepte"} ab ${new Date(`${startDate}T12:00:00`).toLocaleDateString("de-DE")} datiert geplant`);
           this._renderRecipeList();
         } catch (_) {
           this._toast(`${updated} Rezepte eingeplant; beim nächsten Rezept gab es einen Fehler`);
@@ -16887,7 +16923,7 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         break;
       }
       case "recipe-plan-apply": { // 🛒 eingeplante Rezepte nacheinander auf die Liste – jedes mit der Auswahl-Maske (Personen, Zutaten)
-        const ids = (this._data.recipes || []).filter((r) => r.plan === "week" && (r.items || []).length).map((r) => r.id);
+        const ids = (this._data.recipes || []).filter((r) => (r.plan_date || r.plan === "week") && (r.items || []).length).map((r) => r.id);
         if (!ids.length) { this._toast("Kein eingeplantes Rezept mit Zutaten"); break; }
         this._planQueue = ids; this._planTotal = ids.length;
         this._planNext();

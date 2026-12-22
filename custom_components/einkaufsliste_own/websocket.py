@@ -606,6 +606,7 @@ async def ws_proposal_reject(hass, connection, msg):
         vol.Optional("group"): vol.Any(None, str),
         vol.Optional("step_map"): [vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=999)))],
         vol.Optional("plan"): vol.In(["", "wish", "week"]),
+        vol.Optional("plan_date"): vol.All(str, vol.Length(max=10)),
         vol.Optional("source"): OPT_STR,
         vol.Optional("cook_note"): OPT_STR,
         vol.Optional("stars"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=5))),  # ⭐ 0 = keine
@@ -613,7 +614,7 @@ async def ws_proposal_reject(hass, connection, msg):
 )
 @callback
 def ws_recipe_update(hass, connection, msg):
-    fields = _pick(msg, "name", "icon", "items", "steps", "heat", "servings", "servings_unit", "group", "step_map", "plan", "source", "cook_note", "minutes", "step_items", "nutrition", "stars")
+    fields = _pick(msg, "name", "icon", "items", "steps", "heat", "servings", "servings_unit", "group", "step_map", "plan", "plan_date", "source", "cook_note", "minutes", "step_items", "nutrition", "stars")
     _run(hass, connection, msg, lambda m: m.update_recipe(msg["recipe_id"], **fields))
 
 

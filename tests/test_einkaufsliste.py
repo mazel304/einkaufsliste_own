@@ -4639,12 +4639,17 @@ async def test_wochenplan_rezepte(hass, setup) -> None:
     b = m.add_recipe("Pizza", [{"name": "Mehl"}])
     c = m.add_recipe("Suppe", [{"name": "Möhren"}])
     assert a["plan"] == ""
+    assert a["plan_date"] == ""
     m.update_recipe(a["id"], plan="week")
     m.update_recipe(b["id"], plan="wish")
     m.update_recipe(c["id"], plan="quatsch")  # ungültig -> nichts
     assert [r["plan"] for r in m.recipes] == ["week", "wish", ""]
     assert m.reset_plan() == 1
     assert [r["plan"] for r in m.recipes] == ["", "wish", ""]
+    m.update_recipe(a["id"], plan_date="2026-12-21")
+    assert m.recipes[0]["plan_date"] == "2026-12-21"
+    m.update_recipe(a["id"], plan_date="2026-02-31")
+    assert m.recipes[0]["plan_date"] == ""
     # Einstellung: Wochentag und an/aus
     m.set_plan_reset(on=False, day=3)
     assert (m.plan_reset_on, m.plan_reset_day) == (False, 3)
