@@ -620,6 +620,19 @@ def ws_recipe_update(hass, connection, msg):
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): "einkaufsliste_own/recipe/plan_dates",
+        vol.Required("assignments"): [
+            vol.Schema({vol.Required("recipe_id"): str, vol.Required("date"): vol.All(str, vol.Length(min=10, max=10))})
+        ],
+    }
+)
+@callback
+def ws_recipe_plan_dates(hass, connection, msg):
+    _run(hass, connection, msg, lambda m: {"planned": m.plan_recipes_by_date(msg["assignments"])})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): "einkaufsliste_own/recipe/rate",
         vol.Required("recipe_id"): str,
         vol.Required("stars"): vol.All(vol.Coerce(int), vol.Range(min=0, max=5)),

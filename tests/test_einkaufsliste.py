@@ -4650,6 +4650,14 @@ async def test_wochenplan_rezepte(hass, setup) -> None:
     assert m.recipes[0]["plan_date"] == "2026-12-21"
     m.update_recipe(a["id"], plan_date="2026-02-31")
     assert m.recipes[0]["plan_date"] == ""
+    assert m.plan_recipes_by_date([
+        {"recipe_id": a["id"], "date": "2026-12-22"},
+        {"recipe_id": b["id"], "date": "2026-12-25"},
+    ]) == 2
+    assert [(r["plan"], r["plan_date"]) for r in m.recipes[:2]] == [("", "2026-12-22"), ("", "2026-12-25")]
+    with pytest.raises(ValueError):
+        m.plan_recipes_by_date([{"recipe_id": a["id"], "date": "2026-02-31"}])
+    assert m.recipes[0]["plan_date"] == "2026-12-22"
     # Einstellung: Wochentag und an/aus
     m.set_plan_reset(on=False, day=3)
     assert (m.plan_reset_on, m.plan_reset_day) == (False, 3)

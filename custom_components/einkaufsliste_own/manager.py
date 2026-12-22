@@ -5353,6 +5353,30 @@ class EinkaufslisteManager:
         self._changed()
         return recipe
 
+    def plan_recipes_by_date(self, assignments: list[dict[str, str]]) -> int:
+        """📅 Mehrere Tageszuweisungen gemeinsam validieren und speichern."""
+        if not assignments:
+            raise ValueError("Kein Plantag ausgewählt.")
+        checked: list[tuple[dict[str, Any], str]] = []
+        seen: set[str] = set()
+        for assignment in assignments:
+            recipe_id = str(assignment.get("recipe_id") or "")
+            plan_date = _plan_date(assignment.get("date"))
+            recipe = self.recipe_by_id(recipe_id)
+            if recipe is None:
+                raise ValueError("Ein ausgewähltes Rezept gibt es nicht mehr.")
+            if not plan_date:
+                raise ValueError("Ein Plantag hat ein ungültiges Datum.")
+            if recipe_id in seen:
+                raise ValueError("Ein Rezept wurde doppelt ausgewählt.")
+            seen.add(recipe_id)
+            checked.append((recipe, plan_date))
+        for recipe, plan_date in checked:
+            recipe["plan"] = ""
+            recipe["plan_date"] = plan_date
+        self._changed()
+        return len(checked)
+
     def _remap_step_photos(self, recipe_id: str, step_map: list[int | None], count: int) -> None:
         """↕️ Schritte wurden verschoben/gelöscht: die Schritt-Fotos wandern mit.
 

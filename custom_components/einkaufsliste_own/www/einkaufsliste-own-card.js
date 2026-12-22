@@ -16905,20 +16905,18 @@ ${S(".rzcols")}{column-count:2;column-gap:22px}${S(".rzcols .rzi")}{break-inside
         }
         const selected = candidates.slice(0, Math.min(planDates.length, candidates.length));
         this._closeRandomRecipePlanDialog();
-        let updated = 0;
         try {
-          for (let i = 0; i < selected.length; i++) {
-            const rec = selected[i];
-            const planDate = planDates[i];
-            await this._ws({ type: "einkaufsliste_own/recipe/update", recipe_id: rec.id, plan: "", plan_date: planDate });
-            rec.plan = ""; rec.plan_date = planDate;
-            updated++;
+          const assignments = selected.map((rec, i) => ({ recipe_id: rec.id, date: planDates[i] }));
+          await this._ws({ type: "einkaufsliste_own/recipe/plan_dates", assignments });
+          for (const assignment of assignments) {
+            const rec = this._recipe(assignment.recipe_id);
+            if (rec) { rec.plan = ""; rec.plan_date = assignment.date; }
           }
-          this._toast(`🎲 ${updated} ${updated === 1 ? "Rezept" : "Rezepte"} ab ${new Date(`${startDate}T12:00:00`).toLocaleDateString("de-DE")} datiert geplant`);
+          this._toast(`🎲 ${assignments.length} ${assignments.length === 1 ? "Rezept" : "Rezepte"} ab ${new Date(`${startDate}T12:00:00`).toLocaleDateString("de-DE")} datiert geplant`);
           this._renderRecipeList();
-        } catch (_) {
-          this._toast(`${updated} Rezepte eingeplant; beim nächsten Rezept gab es einen Fehler`);
-          this._renderRecipeList();
+        } catch (err) {
+          this._toast(`Planung fehlgeschlagen: ${String(err?.message || err || "unbekannter Fehler").slice(0, 180)}`);
+          try { this._renderRecipeList(); } catch (_) { this._renderAll(); }
         }
         break;
       }
